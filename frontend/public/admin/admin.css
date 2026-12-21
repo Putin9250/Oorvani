@@ -148,3 +148,5 @@
 .adm .rm2{width:30px;height:30px;border-radius:50%;border:1px solid #d6d0c4;background:#fff;cursor:pointer;font-size:16px}
 .adm .adv{margin:4px 0 12px}.adm .adv summary{cursor:pointer;font-weight:700;color:#7a7060}
 .adm .stick{position:sticky;bottom:-20px;background:#fff;padding:12px 0 4px;display:flex;gap:12px;align-items:center;border-top:1px solid #e5e0d6;margin-top:6px}
+
+.adm .modal,.adm .pal,.adm #pal>div{overscroll-behavior:contain}

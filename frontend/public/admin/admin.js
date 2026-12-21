@@ -35,7 +35,7 @@
     var soft = function (p) { return p.catch(function (e) { if (e.status === 401) throw e; return {} }) };
     return Promise.all([api('/products'), api('/fields'), api('/orders'), soft(api('/posts')), soft(api('/seo')), soft(api('/settings')),
       fetch('/api/site-index').then(function (r) { return r.json() }).catch(function () { return {} })])
-      .then(function (r) { S.products = r[0].items; S.fields = r[1].items; S.orders = r[2].orders; S.posts = r[3].items || []; S.seo = r[4].items || []; S.settings = r[5] || {}; S.site = r[6] || {} }).catch(fail);
+      .then(function (r) { S.products = (r[0].items || []).map(function (p) { p.images = p.images || []; p.sizes = p.sizes || []; p.colours = p.colours || []; p.attrs = p.attrs || {}; return p }); S.fields = r[1].items || []; S.orders = (r[2].orders || []).map(function (o) { o.items = o.items || []; o.address = o.address || {}; return o }); S.posts = r[3].items || []; S.seo = r[4].items || []; S.settings = r[5] || {}; S.site = r[6] || {} }).catch(fail);
   }
   function cats() { var m = {}; S.products.forEach(function (p) { m[p.category] = p.categoryLabel }); return m }
 
@@ -97,6 +97,9 @@
   function tabFromHash() { var t = String(location.hash || '').replace(/^#\/?/, '').split('/')[0]; return VIEWS[t] ? t : '' }
   S.tab = tabFromHash() || 'dashboard';
   window.addEventListener('hashchange', function () { var t = tabFromHash(); if (S.key && t && t !== S.tab) { S.tab = t; S.drawer = false; draw() } });
+  /* Nothing behind a pop-up, search box or mobile menu scrolls while it is open. */
+  function lockScroll() { var on = S.drawer || ($('md') && $('md').children.length) || ($('pal') && $('pal').children.length); document.body.style.overflow = on ? 'hidden' : '' }
+  new MutationObserver(lockScroll).observe(root, { childList: true, subtree: true });
   function go(tab, after) { S.tab = tab; S.drawer = false; draw(); if (after) after() }
 
   /* ---------- global search (Ctrl/Cmd+K), searches real loaded data ---------- */

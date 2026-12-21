@@ -8,7 +8,7 @@ const SORTS = { plh: { price: 1 }, phl: { price: -1 }, az: { name: 1 }, feat: { 
 r.get("/", async (req, res, next) => {
   try {
     const list = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
-    const f = { active: true };
+    const f = { active: true, slug: { $type: "string", $ne: "" } };
     if (list(req.query.cat).length) f.category = { $in: list(req.query.cat) };
     if (list(req.query.size).length) f.sizes = { $in: list(req.query.size) };
     if (req.query.q) f.name = { $regex: String(req.query.q).slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };

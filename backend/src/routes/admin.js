@@ -26,7 +26,7 @@ r.get("/ping", (_q, res) => res.json({ ok: true }));
 const FIELDS = ["slug", "name", "category", "categoryLabel", "price", "mrp", "images", "colours", "sizes", "stock", "active", "description", "attrs"];
 const pick = (b) => Object.fromEntries(FIELDS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
 
-r.get("/products", async (_q, res, n) => { try { res.json({ items: await Product.find().sort({ createdAt: 1 }).lean() }); } catch (e) { n(e); } });
+r.get("/products", async (_q, res, n) => { try { res.json({ items: await Product.find({ slug: { $type: "string", $ne: "" } }).sort({ createdAt: 1 }).lean() }); } catch (e) { n(e); } });
 r.post("/products", async (req, res, n) => { try { res.status(201).json(await Product.create(pick(req.body))); } catch (e) { n(e); } });
 r.put("/products/:slug", async (req, res, n) => {
   try {
@@ -86,7 +86,8 @@ r.post("/products/import", async (req, res, n) => {
 
 r.get("/orders", async (req, res, n) => {
   try {
-    const f = req.query.status ? { status: String(req.query.status) } : {};
+    // Only real Oorvani orders: other apps sharing the same database may leave documents without an orderId.
+    const f = { orderId: { $type: "string" }, ...(req.query.status ? { status: String(req.query.status) } : {}) };
     res.json({ orders: await Order.find(f).sort({ createdAt: -1 }).limit(200).lean() });
   } catch (e) { n(e); }
 });
