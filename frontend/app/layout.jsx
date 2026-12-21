@@ -2,7 +2,7 @@ import { SITE_URL } from "../lib/content";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  icons: { icon: "/assets/favicon.png" },
+  icons: { icon: "/assets/logo.png" },
 };
 export const viewport = { width: "device-width", initialScale: 1 };
 

@@ -228,6 +228,21 @@
     var buyMode=/[?&]buy=1/.test(location.search),bn=buyMode?readBuyNow():null;
     var lines=(buyMode&&bn)?[bn]:cart.slice();
     lines.forEach(function(l){l.on=true});
+    /* Placing an order needs a signed-in customer (the bag works for guests). */
+    function openSign(c){c.openSignIn({forceRedirectUrl:location.href,signUpForceRedirectUrl:location.href})}
+    if(CFG.clerkKey){
+      var fm0=$('co-form'),gate=document.createElement('div');
+      gate.setAttribute('style','background:#f4efe6;border:1px solid #432F81;border-radius:12px;padding:16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap');
+      gate.innerHTML='<div><strong>Sign in to place your order</strong><div style="font-size:.9rem;margin-top:2px">Your bag is saved. Sign in or create an account to continue.</div></div><button class="btn" type="button" id="co-signin">Sign in</button>';
+      fm0.insertBefore(gate,fm0.firstChild);
+      $('co-signin').onclick=function(){loadClerk().then(function(c){if(c)openSign(c)})};
+      loadClerk().then(function(c){
+        if(!(c&&c.user))return;
+        gate.hidden=true;var el=fm0.elements,u=c.user;
+        if(el.name&&!el.name.value&&u.fullName)el.name.value=u.fullName;
+        if(el.email&&!el.email.value&&u.primaryEmailAddress)el.email.value=u.primaryEmailAddress.emailAddress;
+      });
+    }
     var sumEl=$('co-items'),total=0;
     function renderSummary(){
       if(!lines.length){co.classList.add('is-empty');return}
@@ -256,6 +271,7 @@
     })});
     form.addEventListener('submit',function(e){
       e.preventDefault();var f=form.elements,err=$('co-err');err.textContent='';
+      if(CFG.clerkKey&&!(window.Clerk&&window.Clerk.user)){err.textContent='Please sign in to place your order.';loadClerk().then(function(c){if(c)openSign(c)});return}
       var chosen=lines.filter(function(l){return l.on});
       if(!chosen.length){err.textContent='Select at least one item to place the order.';return}
       if(!/^[6-9]\d{9}$/.test(f.phone.value.trim())){err.textContent='Enter a valid 10-digit mobile number.';f.phone.focus();return}

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Order } from "../models/Order.js";
 import { Product } from "../models/Product.js";
-import { optionalUser, requireUser } from "../lib/auth.js";
+import { requireUser } from "../lib/auth.js";
 import { priceItems, cleanAddress, httpError } from "../lib/pricing.js";
 import { createRazorpayOrder, verifySignature } from "../lib/razorpay.js";
 import { config } from "../config.js";
@@ -23,7 +23,7 @@ export async function releaseStock(items) {
 }
 
 // POST /api/orders  { items:[{id,color,size,qty}], address:{...}, pay:"online"|"cod" }
-r.post("/", optionalUser, async (req, res, next) => {
+r.post("/", requireUser, async (req, res, next) => {
   try {
     const pay = req.body.pay === "cod" ? "cod" : "online";
     const address = cleanAddress(req.body.address);

@@ -153,13 +153,21 @@
     });
     return list.sort(function (x, y) { return x.last < y.last ? 1 : -1 });
   }
-  function upload(files) {
-    return Promise.all([].slice.call(files).map(function (f) {
-      var fd = new FormData(); fd.append('file', f); fd.append('upload_preset', CFG.preset);
-      return fetch('https://api.cloudinary.com/v1_1/' + CFG.cloud + '/image/upload', { method: 'POST', body: fd }).then(function (r) { return r.json() }).then(function (j) { if (!j.secure_url) throw new Error((j.error && j.error.message) || 'Upload failed'); return j.secure_url });
-    }));
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader(); r.onerror = function () { rej(new Error('Could not read that file.')) };
+      r.onload = function () {
+        if (/gif$/.test(file.type)) return res(r.result);
+        var im = new Image(); im.onerror = function () { rej(new Error('That file is not a valid image.')) };
+        im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.85)) };
+        im.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
   }
-  var canUpload = function () { return !!(CFG.cloud && CFG.preset) };
+  /* Photos are shrunk in the browser, then stored by the backend (no Cloudinary needed). Resolves to image URLs. */
+  function upload(files) { return Promise.all([].slice.call(files).map(function (f) { return shrink(f).then(function (d) { return api('/media', 'POST', { name: f.name, dataUrl: d }) }).then(function (j) { return j.url }) })) }
+  var canUpload = function () { return true };
   var ago = function (d) { var s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) };
   function gPreview(p) {
     var host = (location.hostname === 'localhost' ? 'oorvani.com' : location.hostname);
@@ -192,51 +200,68 @@
     return '<input type="text" id="' + id + '" value="' + esc(v) + '">';
   }
 
+  var SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+  var hex7 = function (h) { h = String(h || '').trim(); if (/^#[0-9a-f]{6}$/i.test(h)) return h; var m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(h); return m ? '#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : '#cccccc' };
   function editForm(p) {
     var isNew = !p; p = p || { images: [], colours: [], sizes: [], stock: 50, active: true, attrs: {} };
-    var C = cats(), keys = Object.keys(C);
-    ['new-arrivals', 'kurtas', 'co-ords', 'sarees', 'sale'].forEach(function (k) { if (!C[k]) C[k] = { 'new-arrivals': 'New Arrivals', kurtas: 'Kurtas', 'co-ords': 'Co-ords', sarees: 'Sarees', sale: 'Sale' }[k] });
+    var C = cats(); ['new-arrivals', 'kurtas', 'co-ords', 'sarees', 'sale'].forEach(function (k) { if (!C[k]) C[k] = { 'new-arrivals': 'New Arrivals', kurtas: 'Kurtas', 'co-ords': 'Co-ords', sarees: 'Sarees', sale: 'Sale' }[k] });
     var cc = p.category || 'kurtas';
-    $('md').innerHTML = '<div class="modal"><div><div class="head"><h2>' + (isNew ? 'New product' : 'Edit product') + '</h2><button class="btn alt sm" id="x">Close</button></div><form id="pf"><div class="grid">' +
-      '<div class="full"><label>Name</label><input type="text" id="f_name" required value="' + esc(p.name) + '"></div>' +
-      '<div><label>URL slug <span class="hint">(letters, numbers, hyphens)</span></label><input type="text" id="f_slug" required ' + (isNew ? '' : 'readonly ') + 'value="' + esc(p.slug) + '"></div>' +
+    var st = { images: (p.images || []).slice(), sizes: (p.sizes || []).slice(), colours: (p.colours || []).map(function (c) { return { name: c.name, hex: hex7(c.hex) } }) };
+    $('md').innerHTML = '<div class="modal"><div class="wide"><div class="head"><h2>' + (isNew ? 'Add a product' : 'Edit product') + '</h2><button class="btn alt sm" id="x" type="button">Close</button></div><form id="pf" class="pform">' +
+      '<section><h3><b>1</b> Photos</h3><p class="hint">The first photo is the main one shown in the shop.</p><div class="ph" id="ph"></div><div class="row"><label class="btn alt" for="f_up">+ Add photos</label><input type="file" id="f_up" accept="image/*" multiple hidden><button type="button" class="lnk" id="f_url">or add from a link</button><span class="hint" id="f_us"></span></div></section>' +
+      '<section><h3><b>2</b> Name and price</h3><div class="grid"><div class="full"><label>Product name</label><input type="text" id="f_name" required value="' + esc(p.name) + '" placeholder="e.g. Noor Ivory Bloom Kurta"></div>' +
       '<div><label>Collection</label><select id="f_cat">' + Object.keys(C).map(function (k) { return '<option value="' + esc(k) + '"' + (k === cc ? ' selected' : '') + '>' + esc(C[k]) + '</option>' }).join('') + '<option value="__new">+ New collection...</option></select></div>' +
-      '<div id="nc" class="full grid" hidden><div><label>New collection name</label><input type="text" id="f_ncl" placeholder="e.g. Lehengas"></div><div><label>URL key</label><input type="text" id="f_nck" placeholder="lehengas"></div></div>' +
+      '<div id="nc" hidden><label>New collection name</label><input type="text" id="f_ncl" placeholder="e.g. Lehengas"></div>' +
       '<div><label>Selling price (\u20B9)</label><input type="number" id="f_price" min="1" required value="' + esc(p.price) + '"></div>' +
-      '<div><label>MRP (\u20B9)</label><input type="number" id="f_mrp" min="1" required value="' + esc(p.mrp) + '"></div>' +
-      '<div><label>Stock</label><input type="number" id="f_stock" min="0" value="' + esc(p.stock) + '"></div>' +
-      '<div><label>Visible on site</label><label class="row"><input type="checkbox" id="f_active"' + (p.active ? ' checked' : '') + '> Live</label></div>' +
-      '<div class="full"><label>Image URLs <span class="hint">one per line, first is the main image. Paste Cloudinary links or upload.</span></label><textarea id="f_img">' + esc((p.images || []).join('\n')) + '</textarea><div class="row"><input type="file" id="f_up" accept="image/*" multiple' + (CFG.cloud && CFG.preset ? '' : ' disabled') + '>' + (CFG.cloud && CFG.preset ? '' : '<span class="hint">Uploads need NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME and _UPLOAD_PRESET in frontend/.env.local</span>') + '</div><div class="thumbs" id="f_th"></div></div>' +
-      '<div><label>Colours <span class="hint">one per line: Name #hex</span></label><textarea id="f_col" placeholder="Ivory #EFE4CE">' + esc((p.colours || []).map(function (c) { return c.name + ' ' + c.hex }).join('\n')) + '</textarea></div>' +
-      '<div><label>Sizes <span class="hint">comma separated, leave empty for free size</span></label><input type="text" id="f_sz" value="' + esc((p.sizes || []).join(', ')) + '"></div>' +
-      '<div class="full"><label>Description</label><textarea id="f_desc">' + esc(p.description) + '</textarea></div>' +
-      (S.fields.length ? '<div class="full"><b>Custom fields</b></div>' + S.fields.map(function (f) { return '<div class="' + (f.type === 'textarea' ? 'full' : '') + '"><label>' + esc(f.label) + '</label>' + fieldInput(f, (p.attrs || {})[f.key]) + '</div>' }).join('') : '<p class="hint full">Tip: add your own fields (Fabric, Care, Occasion...) under "Product fields".</p>') +
-      '</div><p class="err" id="fe"></p><div class="row" style="margin-top:12px"><button class="btn" type="submit">Save product</button></div></form></div></div>';
-    var thumbs = function () { $('f_th').innerHTML = $('f_img').value.split('\n').map(function (s) { return s.trim() }).filter(Boolean).map(function (u) { return '<img src="' + esc(imgSrc(u)) + '" alt="">' }).join('') };
-    thumbs(); $('f_img').oninput = thumbs;
+      '<div><label>Original price (\u20B9) <span class="hint">optional, shows a discount</span></label><input type="number" id="f_mrp" min="1" value="' + (p.mrp && p.mrp !== p.price ? esc(p.mrp) : '') + '"></div></div><p class="hint" id="disc"></p></section>' +
+      '<section><h3><b>3</b> Sizes</h3><p class="hint">Tap the sizes you sell. Leave all unselected for free size.</p><div class="chips" id="szs"></div><div class="row" style="margin-top:8px"><input type="text" id="f_sz" placeholder="Other size, e.g. 28" style="width:160px"><button type="button" class="btn alt sm" id="f_szb">Add</button></div></section>' +
+      '<section><h3><b>4</b> Colours</h3><div id="cls"></div><button type="button" class="lnk" id="addc">+ Add a colour</button></section>' +
+      '<section><h3><b>5</b> Stock and visibility</h3><div class="grid"><div><label>Pieces in stock</label><input type="number" id="f_stock" min="0" value="' + esc(p.stock) + '"></div><div><label>Show on the website</label><label class="row"><input type="checkbox" id="f_active"' + (p.active ? ' checked' : '') + '> Visible to customers</label></div></div></section>' +
+      '<section><h3><b>6</b> Description</h3><textarea id="f_desc" placeholder="Fabric, fit, care and what makes it special">' + esc(p.description) + '</textarea></section>' +
+      (S.fields.length ? '<section><h3><b>7</b> More details</h3><div class="grid">' + S.fields.map(function (f) { return '<div class="' + (f.type === 'textarea' ? 'full' : '') + '"><label>' + esc(f.label) + '</label>' + fieldInput(f, (p.attrs || {})[f.key]) + '</div>' }).join('') + '</div></section>' : '') +
+      '<details class="adv"><summary>Advanced</summary><label style="margin-top:8px">Web address (URL slug)</label><input type="text" id="f_slug" ' + (isNew ? '' : 'readonly ') + 'value="' + esc(p.slug) + '" placeholder="made from the name"><span class="hint">Letters, numbers and hyphens. Cannot be changed after saving.</span></details>' +
+      '<p class="err" id="fe"></p><div class="stick"><button class="btn" type="submit" id="f_save">Save product</button><span class="hint">Changes appear on the website within 30 seconds.</span></div></form></div></div>';
+    var photos = function () {
+      $('ph').innerHTML = st.images.map(function (u, i) { return '<div class="pt"><img src="' + esc(imgSrc(u)) + '" alt="">' + (i === 0 ? '<span class="main">Main</span>' : '<button type="button" class="mk" data-m="' + i + '">Make main</button>') + '<button type="button" class="rm" data-r="' + i + '" title="Remove">\u00D7</button></div>' }).join('') || '<p class="hint">No photos yet.</p>';
+      $('ph').querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { st.images.splice(Number(b.dataset.r), 1); photos() } });
+      $('ph').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.m); st.images.unshift(st.images.splice(i, 1)[0]); photos() } });
+    };
+    var sizes = function () {
+      var all = SIZES.concat(st.sizes.filter(function (s) { return SIZES.indexOf(s) < 0 }));
+      $('szs').innerHTML = all.map(function (s) { return '<button type="button" class="chip' + (st.sizes.indexOf(s) > -1 ? ' on' : '') + '" data-s="' + esc(s) + '">' + esc(s) + '</button>' }).join('');
+      $('szs').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { var s = b.dataset.s, i = st.sizes.indexOf(s); i > -1 ? st.sizes.splice(i, 1) : st.sizes.push(s); sizes() } });
+    };
+    var colours = function () {
+      $('cls').innerHTML = st.colours.map(function (c, i) { return '<div class="crow"><input type="color" value="' + c.hex + '" data-ch="' + i + '"><input type="text" value="' + esc(c.name) + '" placeholder="Colour name" data-cn="' + i + '"><button type="button" class="rm2" data-cr="' + i + '" title="Remove">\u00D7</button></div>' }).join('');
+      $('cls').querySelectorAll('[data-ch]').forEach(function (e) { e.oninput = function () { st.colours[e.dataset.ch].hex = e.value } });
+      $('cls').querySelectorAll('[data-cn]').forEach(function (e) { e.oninput = function () { st.colours[e.dataset.cn].name = e.value } });
+      $('cls').querySelectorAll('[data-cr]').forEach(function (e) { e.onclick = function () { st.colours.splice(Number(e.dataset.cr), 1); colours() } });
+    };
+    photos(); sizes(); colours();
     $('x').onclick = function () { $('md').innerHTML = '' };
     $('f_cat').onchange = function () { $('nc').hidden = this.value !== '__new' };
-    if (isNew) $('f_name').oninput = function () { $('f_slug').value = slugify(this.value) };
-    $('f_ncl').oninput = function () { $('f_nck').value = slugify(this.value) };
+    $('addc').onclick = function () { st.colours.push({ name: '', hex: '#432F81' }); colours(); var n = $('cls').querySelectorAll('[data-cn]'); n[n.length - 1].focus() };
+    $('f_szb').onclick = function () { var v = $('f_sz').value.trim().toUpperCase(); if (v && st.sizes.indexOf(v) < 0) st.sizes.push(v); $('f_sz').value = ''; sizes() };
+    $('f_sz').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f_szb').click() } };
+    $('f_url').onclick = function () { var u = prompt('Paste the image link (https://...)'); if (u && u.trim()) { st.images.push(u.trim()); photos() } };
     $('f_up').onchange = function () {
-      var files = [].slice.call(this.files); if (!files.length) return; toast('Uploading ' + files.length + ' image(s)...');
-      Promise.all(files.map(function (f) { var fd = new FormData(); fd.append('file', f); fd.append('upload_preset', CFG.preset); return fetch('https://api.cloudinary.com/v1_1/' + CFG.cloud + '/image/upload', { method: 'POST', body: fd }).then(function (r) { return r.json() }).then(function (j) { if (!j.secure_url) throw new Error((j.error && j.error.message) || 'Upload failed'); return j.secure_url }) }))
-        .then(function (urls) { var t = $('f_img'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + urls.join('\n'); thumbs(); toast('Uploaded') }).catch(function (e) { toast(e.message) });
+      var files = this.files; if (!files.length) return; $('f_us').textContent = 'Uploading ' + files.length + ' photo(s)...';
+      upload(files).then(function (urls) { st.images = st.images.concat(urls); photos(); $('f_us').textContent = '' }).catch(function (e) { $('f_us').textContent = ''; $('fe').textContent = e.message });
+      this.value = '';
     };
+    var disc = function () { var pr = Number($('f_price').value), m = Number($('f_mrp').value); $('disc').textContent = m > pr && pr > 0 ? 'Customers will see ' + Math.round((m - pr) / m * 100) + '% off.' : '' }; disc();
+    $('f_price').oninput = $('f_mrp').oninput = disc;
     $('pf').onsubmit = function (e) {
-      e.preventDefault();
-      var cat = $('f_cat').value, label = C[cat];
-      if (cat === '__new') { cat = slugify($('f_nck').value || $('f_ncl').value); label = $('f_ncl').value.trim(); if (!cat || !label) { $('fe').textContent = 'Enter a name for the new collection.'; return } }
+      e.preventDefault(); $('fe').textContent = '';
+      var cat = $('f_cat').value, label = C[cat], name = $('f_name').value.trim();
+      if (cat === '__new') { label = $('f_ncl').value.trim(); cat = slugify(label); if (!cat) { $('fe').textContent = 'Enter a name for the new collection.'; return } }
+      var price = Number($('f_price').value), mrp = Number($('f_mrp').value) || price;
+      if (mrp < price) { $('fe').textContent = 'The original price should not be lower than the selling price.'; return }
+      if (!st.images.length && !confirm('This product has no photos yet. Save anyway?')) return;
       var attrs = {}; S.fields.forEach(function (f) { var el = $('cf_' + f.key); if (!el) return; var v = f.type === 'boolean' ? el.checked : f.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value.trim(); if (v !== '' && v !== false) attrs[f.key] = v });
-      var body = {
-        slug: $('f_slug').value.trim(), name: $('f_name').value.trim(), category: cat, categoryLabel: label,
-        price: Number($('f_price').value), mrp: Number($('f_mrp').value), stock: Number($('f_stock').value || 0), active: $('f_active').checked,
-        images: $('f_img').value.split('\n').map(function (s) { return s.trim() }).filter(Boolean),
-        colours: $('f_col').value.split('\n').map(function (l) { var m = l.trim().match(/^(.*?)\s*(#[0-9a-fA-F]{3,8})$/); return m ? { name: m[1] || m[2], hex: m[2] } : null }).filter(Boolean),
-        sizes: $('f_sz').value.split(',').map(function (s) { return s.trim() }).filter(Boolean), description: $('f_desc').value.trim(), attrs: attrs
-      };
-      if (body.mrp < body.price) { $('fe').textContent = 'MRP should not be lower than the selling price.'; return }
-      (isNew ? api('/products', 'POST', body) : api('/products/' + p.slug, 'PUT', body)).then(function () { $('md').innerHTML = ''; return load().then(function () { productsView(); toast('Saved. The site updates within 30 seconds.') }) }).catch(function (er) { $('fe').textContent = er.message });
+      var body = { slug: ($('f_slug').value.trim() || slugify(name)), name: name, category: cat, categoryLabel: label, price: price, mrp: mrp, stock: Number($('f_stock').value || 0), active: $('f_active').checked, images: st.images, colours: st.colours.filter(function (c) { return c.name.trim() }).map(function (c) { return { name: c.name.trim(), hex: c.hex } }), sizes: st.sizes, description: $('f_desc').value.trim(), attrs: attrs };
+      var b = $('f_save'); b.disabled = true; b.textContent = 'Saving...';
+      (isNew ? api('/products', 'POST', body) : api('/products/' + p.slug, 'PUT', body)).then(function () { $('md').innerHTML = ''; return load().then(function () { draw(); toast('Saved. The site updates within 30 seconds.') }) }).catch(function (er) { b.disabled = false; b.textContent = 'Save product'; $('fe').textContent = er.message });
     };
   }
 

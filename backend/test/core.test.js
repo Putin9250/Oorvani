@@ -85,3 +85,11 @@ test("an order with a full address passes model validation", () => {
   assert.equal(o.validateSync(), undefined);
   assert.equal(o.address.type, "Home");
 });
+
+test("placing an order needs a signed-in customer", async () => {
+  const { createApp } = await import("../src/app.js");
+  const s = createApp().listen(0);
+  const r = await fetch(`http://127.0.0.1:${s.address().port}/api/orders`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  s.close();
+  assert.equal(r.status, 401);
+});

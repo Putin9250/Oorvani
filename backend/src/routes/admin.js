@@ -5,6 +5,7 @@ import { FieldDef } from "../models/FieldDef.js";
 import { Post } from "../models/Post.js";
 import { SeoEntry } from "../models/SeoEntry.js";
 import { Setting } from "../models/Setting.js";
+import { Media } from "../models/Media.js";
 import { sanitizeHtml } from "../lib/sanitize.js";
 import rateLimit from "express-rate-limit";
 import { adminLogin, requireAdmin } from "../lib/auth.js";
@@ -168,5 +169,19 @@ r.put("/settings", async (req, res, n) => {
     res.json(await Setting.findOneAndUpdate({ key: "site" }, set, { new: true, upsert: true, setDefaultsOnInsert: true }));
   } catch (e) { n(e); }
 });
+
+// ---- Image upload (the browser shrinks photos first; stored in MongoDB, served at /api/media/:id) ----
+r.post("/media", async (req, res, n) => {
+  try {
+    const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.dataUrl || ""));
+    if (!m) return res.status(400).json({ error: "Please choose a JPG, PNG, WebP or GIF image." });
+    const data = Buffer.from(m[2], "base64");
+    if (data.length > 2_500_000) return res.status(400).json({ error: "That image is too large (max 2.5 MB)." });
+    const doc = await Media.create({ name: str(req.body.name, 120) || "image", mime: m[1], size: data.length, data });
+    res.status(201).json({ id: doc._id, url: "/api/media/" + doc._id, size: doc.size });
+  } catch (e) { n(e); }
+});
+r.get("/media", async (_q, res, n) => { try { res.json({ items: (await Media.find().select("-data").sort({ createdAt: -1 }).limit(200).lean()).map((x) => ({ ...x, url: "/api/media/" + x._id })) }); } catch (e) { n(e); } });
+r.delete("/media/:id", async (req, res, n) => { try { await Media.deleteOne({ _id: req.params.id }); res.json({ ok: true }); } catch (e) { n(e); } });
 
 export default r;

@@ -4,7 +4,7 @@ export const metadata = { title: "Oorvani Admin", robots: { index: false, follow
 
 // Only public values here. The admin key is typed in the browser and never stored on the server.
 const cfg = {
-  api: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000",
+  api: "", // same-origin: next.config.mjs forwards /api/* to the backend
   cloud: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "",
   preset: process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "",
 };
