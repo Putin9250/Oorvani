@@ -61,7 +61,7 @@ export function toClient(p) {
   return {
     id: p.slug, n: p.name, c: p.categoryLabel, cs: p.category, p: p.price, m: p.mrp,
     i: rel(imgs[0]), i2: rel(imgs[1] || imgs[0]), h: "product/" + p.slug,
-    col: (p.colours || []).map((c) => ({ n: c.name, hex: c.hex })), sz: p.sizes || [], v: (p.variants || []).map((v) => [v.color || "", v.size || "", v.stock || 0]), a: "", b: "",
+    col: (p.colours || []).map((c) => ({ n: c.name, hex: c.hex })), sz: p.sizes || [], st: p.stock ?? null, v: (p.variants || []).map((v) => [v.color || "", v.size || "", v.stock || 0]), a: "", b: "",
   };
 }
 

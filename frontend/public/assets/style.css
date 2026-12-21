@@ -825,3 +825,6 @@ body.lb-open{overflow:hidden}
 .swatch.sold{position:relative;text-decoration:none}.swatch.sold:after{content:"";position:absolute;inset:48% -2px auto;height:2px;background:#171124;transform:rotate(-45deg)}
 .pdp-stock{margin:6px 0 0;font-weight:700;color:#A9360A;min-height:1.2em}
 .btn:disabled{opacity:.5;cursor:not-allowed}
+
+#stock-note{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#171124;color:#F4EFE6;padding:12px 18px;border-radius:12px;font-weight:600;z-index:300;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+#stock-note.show{opacity:1;transform:translate(-50%,0)}

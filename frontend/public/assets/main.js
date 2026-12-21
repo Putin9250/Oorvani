@@ -3,6 +3,12 @@
   var body=document.body,R=body.dataset.root||'';
   var PRODUCTS=(window.OORVANI_PRODUCTS&&window.OORVANI_PRODUCTS.length)?window.OORVANI_PRODUCTS:[{"id": "aarna-purple-chikankari-kurta-set", "n": "Aarna Purple Chikankari Kurta Set", "c": "New Arrivals", "cs": "new-arrivals", "p": 2490, "m": 3590, "i": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "h": "product/aarna-purple-chikankari-kurta-set", "col": [{"n": "Plum", "hex": "#5B2A6E"}, {"n": "Ivory", "hex": "#EFE4CE"}, {"n": "Sage", "hex": "#9CAF98"}], "sz": ["S", "M", "L", "XL", "XXL"], "a": "P", "b": "K"}, {"id": "rani-burgundy-zari-silk-saree", "n": "Rani Burgundy Zari Silk Saree", "c": "New Arrivals", "cs": "new-arrivals", "p": 4490, "m": 6490, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "i2": "Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg", "h": "product/rani-burgundy-zari-silk-saree", "col": [{"n": "Burgundy", "hex": "#7A1F4B"}, {"n": "Navy", "hex": "#243B6B"}, {"n": "Mustard", "hex": "#C99A2E"}], "sz": [], "a": "S", "b": "R"}, {"id": "meher-olive-embroidered-co-ord-set", "n": "Meher Olive Embroidered Co-ord Set", "c": "New Arrivals", "cs": "new-arrivals", "p": 2790, "m": 3990, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "i2": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "h": "product/meher-olive-embroidered-co-ord-set", "col": [], "sz": ["XS", "S", "M", "L", "XL", "XXL"], "a": "C", "b": "P"}, {"id": "noor-ivory-bloom-printed-kurta-with-dupatta", "n": "Noor Ivory Bloom Printed Kurta with Dupatta", "c": "New Arrivals", "cs": "new-arrivals", "p": 1890, "m": 2790, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "h": "product/noor-ivory-bloom-printed-kurta-with-dupatta", "col": [{"n": "Ivory", "hex": "#EFE4CE"}, {"n": "Rust", "hex": "#A9532A"}], "sz": ["S", "M", "L", "XL", "XXL"], "a": "K", "b": "S"}, {"id": "noor-ivory-bloom-kurta", "n": "Noor Ivory Bloom Kurta", "c": "Kurtas", "cs": "kurtas", "p": 1890, "m": 2790, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "i2": "Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg", "h": "product/noor-ivory-bloom-kurta", "col": [{"n": "Ivory", "hex": "#EFE4CE"}, {"n": "Sage", "hex": "#9CAF98"}, {"n": "Rust", "hex": "#A9532A"}], "sz": ["S", "M", "L", "XL", "XXL"], "a": "K", "b": "R"}, {"id": "ishani-plum-block-print-kurta", "n": "Ishani Plum Block Print Kurta", "c": "Kurtas", "cs": "kurtas", "p": 1590, "m": 2290, "i": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "h": "product/ishani-plum-block-print-kurta", "col": [], "sz": ["S", "M", "L", "XL", "XXL"], "a": "P", "b": "K"}, {"id": "utsav-handblock-cotton-kurta", "n": "Utsav Handblock Cotton Kurta", "c": "Kurtas", "cs": "kurtas", "p": 1290, "m": 1890, "i": "Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg", "i2": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "h": "product/utsav-handblock-cotton-kurta", "col": [{"n": "Plum", "hex": "#5B2A6E"}, {"n": "Navy", "hex": "#243B6B"}], "sz": ["XS", "S", "M", "L", "XL", "XXL"], "a": "R", "b": "P"}, {"id": "kavya-ivory-straight-kurta", "n": "Kavya Ivory Straight Kurta", "c": "Kurtas", "cs": "kurtas", "p": 1490, "m": 2190, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "h": "product/kavya-ivory-straight-kurta", "col": [], "sz": ["S", "M", "L", "XL", "XXL"], "a": "K", "b": "S"}, {"id": "meher-olive-co-ord-set", "n": "Meher Olive Co-ord Set", "c": "Co-ords", "cs": "co-ords", "p": 2790, "m": 3990, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "h": "product/meher-olive-co-ord-set", "col": [], "sz": ["XS", "S", "M", "L", "XL", "XXL"], "a": "C", "b": "K"}, {"id": "tara-sage-linen-co-ord-set", "n": "Tara Sage Linen Co-ord Set", "c": "Co-ords", "cs": "co-ords", "p": 2990, "m": 4290, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "i2": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "h": "product/tara-sage-linen-co-ord-set", "col": [{"n": "Sage", "hex": "#9CAF98"}, {"n": "Olive", "hex": "#6B6F3A"}, {"n": "Ivory", "hex": "#EFE4CE"}], "sz": ["S", "M", "L", "XL", "XXL"], "a": "C", "b": "P"}, {"id": "zoya-rust-cotton-co-ord-set", "n": "Zoya Rust Cotton Co-ord Set", "c": "Co-ords", "cs": "co-ords", "p": 2590, "m": 3690, "i": "Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "h": "product/zoya-rust-cotton-co-ord-set", "col": [{"n": "Rust", "hex": "#A9532A"}, {"n": "Mustard", "hex": "#C99A2E"}], "sz": ["S", "M", "L", "XL", "XXL"], "a": "R", "b": "C"}, {"id": "anaya-olive-kurta-palazzo-set", "n": "Anaya Olive Kurta Palazzo Set", "c": "Co-ords", "cs": "co-ords", "p": 2390, "m": 3490, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "h": "product/anaya-olive-kurta-palazzo-set", "col": [], "sz": ["S", "M", "L", "XL", "XXL"], "a": "C", "b": "S"}, {"id": "rani-burgundy-zari-saree", "n": "Rani Burgundy Zari Saree", "c": "Sarees", "cs": "sarees", "p": 4490, "m": 6490, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "h": "product/rani-burgundy-zari-saree", "col": [{"n": "Burgundy", "hex": "#7A1F4B"}, {"n": "Navy", "hex": "#243B6B"}, {"n": "Olive", "hex": "#6B6F3A"}], "sz": [], "a": "S", "b": "C"}, {"id": "mohini-magenta-banarasi-saree", "n": "Mohini Magenta Banarasi Saree", "c": "Sarees", "cs": "sarees", "p": 5290, "m": 7590, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "h": "product/mohini-magenta-banarasi-saree", "col": [], "sz": [], "a": "S", "b": "K"}, {"id": "devika-wine-silk-blend-saree", "n": "Devika Wine Silk Blend Saree", "c": "Sarees", "cs": "sarees", "p": 3790, "m": 5490, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "i2": "Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg", "h": "product/devika-wine-silk-blend-saree", "col": [{"n": "Maroon", "hex": "#6E1A26"}, {"n": "Plum", "hex": "#5B2A6E"}], "sz": [], "a": "S", "b": "R"}, {"id": "padma-maroon-woven-border-saree", "n": "Padma Maroon Woven Border Saree", "c": "Sarees", "cs": "sarees", "p": 4190, "m": 5990, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "i2": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "h": "product/padma-maroon-woven-border-saree", "col": [], "sz": [], "a": "S", "b": "P"}, {"id": "utsav-everyday-kurta-combo", "n": "Utsav Everyday Kurta Combo", "c": "Sale", "cs": "sale", "p": 1190, "m": 2390, "i": "Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "h": "product/utsav-everyday-kurta-combo", "col": [], "sz": ["S", "M", "L", "XL", "XXL"], "a": "R", "b": "K"}, {"id": "sneha-ivory-cotton-kurta", "n": "Sneha Ivory Cotton Kurta", "c": "Sale", "cs": "sale", "p": 990, "m": 1990, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg", "h": "product/sneha-ivory-cotton-kurta", "col": [{"n": "Ivory", "hex": "#EFE4CE"}, {"n": "Sage", "hex": "#9CAF98"}], "sz": ["S", "M", "L", "XL", "XXL"], "a": "K", "b": "S"}, {"id": "riya-plum-festive-kurta-set", "n": "Riya Plum Festive Kurta Set", "c": "Sale", "cs": "sale", "p": 1690, "m": 3290, "i": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "i2": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "h": "product/riya-plum-festive-kurta-set", "col": [], "sz": ["XS", "S", "M", "L", "XL", "XXL"], "a": "P", "b": "C"}, {"id": "leela-olive-casual-co-ord", "n": "Leela Olive Casual Co-ord", "c": "Sale", "cs": "sale", "p": 1490, "m": 2990, "i": "Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg", "i2": "Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg", "h": "product/leela-olive-casual-co-ord", "col": [], "sz": [], "a": "C", "b": "P"}];
   var BY={};PRODUCTS.forEach(function(p){BY[p.id]=p});
+  /* pieces in stock for one colour + size (variants), or the product total for older products */
+  function avail(id,color,size){var p=BY[id];if(!p)return 0;
+    if(p.v&&p.v.length){var n=0;p.v.forEach(function(v){if(v[0]===(color||'')&&v[1]===(size||''))n=v[2]});return n}
+    return p.st==null?99:p.st}
+  var noteT;function note(m){var e=document.getElementById('stock-note');if(!e){e=document.createElement('div');e.id='stock-note';e.setAttribute('role','status');document.body.appendChild(e)}
+    e.textContent=m;e.classList.add('show');clearTimeout(noteT);noteT=setTimeout(function(){e.classList.remove('show')},3600)}
   var ARROW="<svg class=\"arr\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>";
   var $=function(id){return document.getElementById(id)};
   var inr=function(n){return '\u20B9'+Number(n).toLocaleString('en-IN')};
@@ -134,8 +140,10 @@
   function addToBag(id,opts,qty){
     var p=BY[id];if(!p)return;
     var it={id:id,color:opts.color||'',size:opts.size||'',qty:qty||1};
-    var f=cart.filter(function(x){return key(x)===key(it)})[0];
-    if(f)f.qty=Math.min(10,f.qty+it.qty);else cart.push(it);
+    var f=cart.filter(function(x){return key(x)===key(it)})[0],max=Math.min(10,avail(id,it.color,it.size)),have=f?f.qty:0,add=Math.min(it.qty,max-have);
+    if(add<1){note(max<1?'Sorry, this piece is sold out.':'Your bag already has all '+max+' available.');return false}
+    if(add<it.qty)note('Only '+max+' available. Added '+add+' to your bag.');
+    if(f)f.qty=have+add;else{it.qty=add;cart.push(it)}
     save('oorvani_cart',cart);renderBag();
   }
   window.oorvaniAdd=addToBag;
@@ -158,7 +166,9 @@
   $('cd-body').addEventListener('click',function(e){
     var b=e.target.closest('button[data-k]');if(!b)return;
     var k=+b.dataset.k,d=+b.dataset.d;
-    if(d===0)cart.splice(k,1);else{cart[k].qty=Math.min(10,cart[k].qty+d);if(cart[k].qty<1)cart.splice(k,1)}
+    if(d===0)cart.splice(k,1);else{var c0=cart[k],mx=Math.min(10,avail(c0.id,c0.color,c0.size));
+      if(d>0&&c0.qty>=mx)note(mx<1?'Sorry, this piece is sold out.':'Only '+mx+' available in this colour and size.');
+      c0.qty=Math.min(mx>0?mx:c0.qty,c0.qty+d);if(c0.qty<1)cart.splice(k,1)}
     save('oorvani_cart',cart);renderBag();
   });
   window.addEventListener('storage',function(){cart=load('oorvani_cart',[]);wish=load('oorvani_wish',[]);renderBag();renderWish();syncHearts()});
@@ -172,7 +182,7 @@
     /* stock per colour + size: unavailable options are greyed out and cannot be chosen */
     var V=P.v||[],stockEl=document.createElement('p');stockEl.className='pdp-stock';stockEl.id='pdp-stock';msg.parentNode.insertBefore(stockEl,msg);
     var sum=function(c,z){var n=0;V.forEach(function(v){if((c==null||v[0]===c)&&(z==null||v[1]===z))n+=v[2]});return n};
-    var stockOf=function(){return V.length?sum(P.col.length?sel.color:'',P.sz.length?sel.size:''):99};
+    var stockOf=function(){return V.length?sum(P.col.length?sel.color:'',P.sz.length?sel.size:''):(P.st==null?99:P.st)};
     function refresh(){
       if(!V.length)return;
       document.querySelectorAll('[data-size]').forEach(function(b){var no=sum(sel.color||null,b.dataset.size)<1,gone=sum(null,b.dataset.size)<1;b.classList.toggle('sold',no);b.disabled=gone;b.setAttribute('aria-disabled',gone);if(no&&sel.size===b.dataset.size){sel.size='';$('sel-size').textContent='Select';b.classList.remove('on');b.setAttribute('aria-checked',false)}});
@@ -203,6 +213,8 @@
     document.querySelectorAll('[data-q]').forEach(function(b){b.addEventListener('click',function(){qty=Math.max(1,Math.min(10,needs()?10:stockOf(),qty+(+b.dataset.q)));$('pdp-qty').textContent=qty})});
     function add(go){
       var n=needs();if(n){msg.textContent='Please choose a '+n+'.';msg.className='pdp-msg err';return false}
+      var inb=0;cart.forEach(function(x){if(x.id===P.id&&x.color===(sel.color||'')&&x.size===(sel.size||''))inb+=x.qty});
+      if(!go&&stockOf()-inb<qty){msg.textContent=stockOf()-inb<1?'You already have all '+stockOf()+' available in your bag.':'You have '+inb+' in your bag. Only '+(stockOf()-inb)+' more available.';msg.className='pdp-msg err';return false}
       if(V.length&&stockOf()<qty){msg.textContent=stockOf()<1?'That colour and size is sold out.':'Only '+stockOf()+' left in that colour and size.';msg.className='pdp-msg err';return false}
       msg.textContent='';
       if(go){try{sessionStorage.setItem('oorvani_buynow',JSON.stringify({id:P.id,color:sel.color,size:sel.size,qty:qty}))}catch(e){}location.href=R+'checkout?buy=1';return true}
@@ -241,7 +253,9 @@
   if(co){
     var buyMode=/[?&]buy=1/.test(location.search),bn=buyMode?readBuyNow():null;
     var lines=(buyMode&&bn)?[bn]:cart.slice();
-    lines.forEach(function(l){l.on=true});
+    var trimmed=false;
+    lines.forEach(function(l){l.on=true;var m=Math.min(10,avail(l.id,l.color,l.size));if(m<1){l.on=false;l.out=true}else if(l.qty>m){l.qty=m;trimmed=true}});
+    if(!buyMode)save('oorvani_cart',cart);
     /* Placing an order needs a signed-in customer (the bag works for guests). */
     function openSign(c){c.openSignIn({forceRedirectUrl:location.href,signUpForceRedirectUrl:location.href})}
     if(CFG.clerkKey){
@@ -263,7 +277,7 @@
       sumEl.innerHTML=lines.map(function(it,k){var p=BY[it.id];if(!p)return '';
         var meta=[it.color,it.size?'Size '+it.size:''].filter(Boolean).join(' · ')||'Free size';
         return '<div class="sum-item'+(it.on?'':' off')+'"><label class="sum-check" title="Include in this order"><input type="checkbox" data-sel="'+k+'"'+(it.on?' checked':'')+' aria-label="Include '+esc(p.n)+'"></label>'+
-          '<a class="sum-img" href="'+R+p.h+'"><img src="'+img(p.i)+'" alt=""><b>'+it.qty+'</b></a><div><a href="'+R+p.h+'"><strong>'+esc(p.n)+'</strong></a><small>'+meta+'</small></div><span>'+inr(p.p*it.qty)+'</span></div>';
+          '<a class="sum-img" href="'+R+p.h+'"><img src="'+img(p.i)+'" alt=""><b>'+it.qty+'</b></a><div><a href="'+R+p.h+'"><strong>'+esc(p.n)+'</strong></a><small>'+meta+'</small></div><span>'+(it.out?'<em style="color:#A9360A">Sold out</em>':inr(p.p*it.qty))+'</span></div>';
       }).join('');
       calc();
     }
@@ -274,6 +288,7 @@
     }
     sumEl.addEventListener('change',function(e){var c=e.target.closest('[data-sel]');if(!c)return;lines[+c.dataset.sel].on=c.checked;c.closest('.sum-item').classList.toggle('off',!c.checked);calc()});
     renderSummary();
+    if(trimmed)$('co-err').textContent='Some quantities were reduced to what is in stock.';
     var addr=load('oorvani_address',null),form=$('co-form');
     function fill(a){Object.keys(a).forEach(function(k){var f=form.elements[k];if(!f)return;
       if(f.length&&f[0]&&f[0].type==='radio'){[].forEach.call(f,function(r){r.checked=r.value===a[k]})}else f.value=a[k]})}
@@ -288,6 +303,7 @@
       if(CFG.clerkKey&&!(window.Clerk&&window.Clerk.user)){err.textContent='Please sign in to place your order.';loadClerk().then(function(c){if(c)openSign(c)});return}
       var chosen=lines.filter(function(l){return l.on});
       if(!chosen.length){err.textContent='Select at least one item to place the order.';return}
+      for(var q=0;q<chosen.length;q++){var cm=avail(chosen[q].id,chosen[q].color,chosen[q].size),cp=BY[chosen[q].id];if(cm<chosen[q].qty){err.textContent=(cp?cp.n:'An item')+(cm<1?' is sold out.':': only '+cm+' left in that colour and size.')+' Please update your bag.';return}}
       if(!/^[6-9]\d{9}$/.test(f.phone.value.trim())){err.textContent='Enter a valid 10-digit mobile number.';f.phone.focus();return}
       if(!/^\d{6}$/.test(f.pin.value.trim())){err.textContent='Enter a valid 6-digit PIN code.';f.pin.focus();return}
       var a={name:f.name.value.trim(),phone:f.phone.value.trim(),email:f.email.value.trim(),line1:f.line1.value.trim(),line2:f.line2.value.trim(),city:f.city.value.trim(),state:f.state.value.trim(),pin:f.pin.value.trim(),type:f.type.value};
