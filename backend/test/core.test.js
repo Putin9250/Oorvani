@@ -1,0 +1,53 @@
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { generateKeyPairSync, createHmac } from "node:crypto";
+import { SignJWT, importPKCS8 } from "jose";
+
+// Test-only keys and secrets: nothing real.
+const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+process.env.CLERK_JWT_KEY = publicKey.export({ type: "spki", format: "pem" });
+process.env.CLERK_ISSUER = "https://test.clerk.accounts.dev";
+process.env.RAZORPAY_KEY_SECRET = "test_secret";
+process.env.STOREFRONT_ADMIN_KEY = "test-admin-key";
+
+let verifyClerkToken, verifySignature, cleanAddress, createApp;
+before(async () => {
+  ({ verifyClerkToken } = await import("../src/lib/auth.js"));
+  ({ verifySignature } = await import("../src/lib/razorpay.js"));
+  ({ cleanAddress } = await import("../src/lib/pricing.js"));
+  ({ createApp } = await import("../src/app.js"));
+});
+
+const sign = async (claims, iss = process.env.CLERK_ISSUER) =>
+  new SignJWT(claims).setProtectedHeader({ alg: "RS256" }).setSubject("user_123").setIssuer(iss).setExpirationTime("5m")
+    .sign(await importPKCS8(privateKey.export({ type: "pkcs8", format: "pem" }), "RS256"));
+
+test("Clerk token: valid token returns user id", async () => assert.equal(await verifyClerkToken(await sign({})), "user_123"));
+test("Clerk token: wrong issuer / garbage rejected", async () => {
+  assert.equal(await verifyClerkToken(await sign({}, "https://evil.example")), null);
+  assert.equal(await verifyClerkToken("not.a.jwt"), null);
+});
+
+test("Razorpay signature", () => {
+  const sig = createHmac("sha256", "test_secret").update("order_1|pay_1").digest("hex");
+  assert.equal(verifySignature({ orderId: "order_1", paymentId: "pay_1", signature: sig }), true);
+  assert.equal(verifySignature({ orderId: "order_1", paymentId: "pay_2", signature: sig }), false);
+});
+
+test("Address validation", () => {
+  const ok = { name: "A", phone: "9876543210", line1: "x", city: "Delhi", state: "Delhi", pin: "110001" };
+  assert.equal(cleanAddress(ok).pin, "110001");
+  assert.throws(() => cleanAddress({ ...ok, phone: "123" }), /mobile/);
+  assert.throws(() => cleanAddress({ ...ok, pin: "12" }), /PIN/);
+});
+
+test("HTTP: health, admin guard, unknown route", async () => {
+  const srv = createApp().listen(0);
+  const base = `http://127.0.0.1:${srv.address().port}/api`;
+  assert.equal((await fetch(base + "/health")).status, 200);
+  assert.equal((await fetch(base + "/admin/products")).status, 401);
+  assert.equal((await fetch(base + "/admin/products", { headers: { "x-admin-key": "wrong" } })).status, 401);
+  assert.equal((await fetch(base + "/orders/mine")).status, 401);
+  assert.equal((await fetch(base + "/nope")).status, 404);
+  srv.close();
+});
