@@ -71,3 +71,10 @@ test("Admin email/password login", async () => {
   assert.equal(good.status, 200); assert.ok((await good.json()).token);
   srv.close();
 });
+
+import { sanitizeHtml } from "../src/lib/sanitize.js";
+test("blog HTML is sanitised", () => {
+  const out = sanitizeHtml('<h2 onclick="x()">Hi</h2><script>alert(1)</script><a href="javascript:alert(1)">bad</a><a href="https://a.com">ok</a><img src="x" onerror="y()"><p>a < b</p>');
+  assert.ok(!/script|onclick|onerror|javascript:/i.test(out), out);
+  assert.ok(out.includes('<h2>Hi</h2>') && out.includes('href="https://a.com"') && out.includes("a &lt; b"));
+});

@@ -10,7 +10,9 @@ PORT=5000
 MONGO_URL=...
 RAZORPAY_KEY_ID=...
 RAZORPAY_KEY_SECRET=...
-STOREFRONT_ADMIN_KEY=...      # any long random string, used by the admin panel
+STOREFRONT_ADMIN_KEY=...      # any long random string (signs admin sessions; must not be empty)
+ADMIN_EMAIL=...               # admin panel sign-in email
+ADMIN_PASSWORD=...            # admin panel sign-in password (use a strong one when hosting)
 CLERK_ISSUER=...              # Clerk > API keys > Frontend API URL (https://xxxx.clerk.accounts.dev)
 CLERK_JWT_KEY=...             # Clerk > API keys > JWKS public key (PEM)
 CORS_ORIGIN=http://localhost:3000
@@ -56,11 +58,11 @@ Render > New > Blueprint > pick this repo (uses `render.yaml`). Fill the secret 
 - Page content lives in `frontend/content/*.json` (generated from the original static pages), scripts and styles in `frontend/public/assets/`.
 
 ## Admin panel
-Open `/admin` (e.g. http://localhost:3000/admin) and sign in with `STOREFRONT_ADMIN_KEY`.
+Open `/admin` (e.g. http://localhost:3000/admin) and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `backend/.env`. The admin has a sidebar, Ctrl+K search, a dashboard, a blog editor (with per-post SEO) and an SEO & metadata manager for every page.
 - **Products:** add, edit, hide, delete, search. New collections can be created from the product form.
 - **Product fields:** add your own fields (Fabric, Care, Occasion...). They appear in the product form and as a section on the product page. Deleting a field removes its values.
 - **Orders:** view and change status (placed, confirmed, shipped, delivered, cancelled).
 - **Import / export:** CSV (Excel or Google Sheets export) or JSON, matched by slug. Download the current catalogue as CSV, edit, import back.
 - **Images:** paste Cloudinary URLs, or set `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` and `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` (unsigned preset) in `frontend/.env.local` to enable the upload button.
 - Changes show on the storefront within about 30 seconds, with no redeploy. The home page shows 4 products per section (new-arrivals, kurtas, co-ords, sarees, sale); other collections appear in Shop all and filters.
-- The admin key is only typed in the browser (session storage) and checked by the API. Use a long random value and keep it private.
+- The sign-in returns a 12-hour session token kept in session storage. Keep `STOREFRONT_ADMIN_KEY` long, random and private.

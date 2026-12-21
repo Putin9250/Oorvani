@@ -2,6 +2,10 @@ import { Router } from "express";
 import { Product } from "../models/Product.js";
 import { Order } from "../models/Order.js";
 import { FieldDef } from "../models/FieldDef.js";
+import { Post } from "../models/Post.js";
+import { SeoEntry } from "../models/SeoEntry.js";
+import { Setting } from "../models/Setting.js";
+import { sanitizeHtml } from "../lib/sanitize.js";
 import rateLimit from "express-rate-limit";
 import { adminLogin, requireAdmin } from "../lib/auth.js";
 
@@ -90,6 +94,78 @@ r.patch("/orders/:orderId", async (req, res, n) => {
     if (!ok.includes(req.body.status)) return res.status(400).json({ error: "Invalid status" });
     const o = await Order.findOneAndUpdate({ orderId: req.params.orderId }, { status: req.body.status }, { new: true });
     o ? res.json({ order: o }) : res.status(404).json({ error: "Not found" });
+  } catch (e) { n(e); }
+});
+
+// ---- Blog ----
+const slugOf = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const str = (v, max = 500) => String(v ?? "").trim().slice(0, max);
+function postBody(b) {
+  const out = {};
+  if (b.title !== undefined) out.title = str(b.title, 200);
+  if (b.slug !== undefined) out.slug = slugOf(b.slug);
+  for (const k of ["excerpt", "image", "imageAlt", "author", "category"]) if (b[k] !== undefined) out[k] = str(b[k], k === "excerpt" ? 600 : 300);
+  if (b.content !== undefined) out.content = sanitizeHtml(b.content);
+  if (b.tags !== undefined) out.tags = (Array.isArray(b.tags) ? b.tags : String(b.tags).split(",")).map((t) => str(t, 40)).filter(Boolean).slice(0, 20);
+  if (b.status !== undefined) out.status = b.status === "published" ? "published" : "draft";
+  if (b.featured !== undefined) out.featured = !!b.featured;
+  if (b.publishedAt !== undefined) out.publishedAt = b.publishedAt ? new Date(b.publishedAt) : null;
+  if (b.seo && typeof b.seo === "object") {
+    for (const k of ["title", "description", "canonical", "ogTitle", "ogDescription", "ogImage"]) if (b.seo[k] !== undefined) out["seo." + k] = str(b.seo[k], 500);
+    if (b.seo.noindex !== undefined) out["seo.noindex"] = !!b.seo.noindex;
+  }
+  if (out.publishedAt && isNaN(out.publishedAt)) delete out.publishedAt;
+  return out;
+}
+r.get("/posts", async (_q, res, n) => { try { res.json({ items: await Post.find().select("-content").sort({ createdAt: -1 }).lean() }); } catch (e) { n(e); } });
+r.get("/posts/:slug", async (req, res, n) => {
+  try { const p = await Post.findOne({ slug: req.params.slug }).lean(); p ? res.json(p) : res.status(404).json({ error: "Not found" }); } catch (e) { n(e); }
+});
+r.post("/posts", async (req, res, n) => {
+  try {
+    const b = postBody(req.body);
+    if (!b.title) return res.status(400).json({ error: "A title is required." });
+    b.slug = b.slug || slugOf(b.title);
+    if (!b.slug) return res.status(400).json({ error: "A URL slug is required." });
+    if (b.status === "published" && !b.publishedAt) b.publishedAt = new Date();
+    const flat = { seo: {} };
+    for (const [k, v] of Object.entries(b)) k.startsWith("seo.") ? (flat.seo[k.slice(4)] = v) : (flat[k] = v);
+    res.status(201).json(await Post.create(flat));
+  } catch (e) { n(e); }
+});
+r.put("/posts/:slug", async (req, res, n) => {
+  try {
+    const b = postBody(req.body);
+    const cur = await Post.findOne({ slug: req.params.slug });
+    if (!cur) return res.status(404).json({ error: "Not found" });
+    if ((b.status || cur.status) === "published" && !(b.publishedAt || cur.publishedAt)) b.publishedAt = new Date();
+    cur.set(b);
+    await cur.save();
+    res.json(cur);
+  } catch (e) { n(e); }
+});
+r.delete("/posts/:slug", async (req, res, n) => { try { await Post.deleteOne({ slug: req.params.slug }); res.json({ ok: true }); } catch (e) { n(e); } });
+
+// ---- SEO overrides (per public path) and global defaults ----
+r.get("/seo", async (_q, res, n) => { try { res.json({ items: await SeoEntry.find().lean() }); } catch (e) { n(e); } });
+r.put("/seo", async (req, res, n) => {
+  try {
+    const path = str(req.body.path, 300);
+    if (!path.startsWith("/")) return res.status(400).json({ error: "Page path must start with /" });
+    const set = { title: str(req.body.title, 200), description: str(req.body.description, 400), canonical: str(req.body.canonical, 400), ogImage: str(req.body.ogImage, 500), noindex: !!req.body.noindex };
+    res.json(await SeoEntry.findOneAndUpdate({ path }, set, { new: true, upsert: true, setDefaultsOnInsert: true }));
+  } catch (e) { n(e); }
+});
+r.delete("/seo", async (req, res, n) => { try { await SeoEntry.deleteOne({ path: String(req.query.path || "") }); res.json({ ok: true }); } catch (e) { n(e); } });
+r.get("/settings", async (_q, res, n) => { try { res.json((await Setting.findOne({ key: "site" }).lean()) || {}); } catch (e) { n(e); } });
+r.put("/settings", async (req, res, n) => {
+  try {
+    const b = req.body, set = {};
+    if (b.siteName !== undefined) set.siteName = str(b.siteName, 80) || "Oorvani";
+    if (b.defaultDescription !== undefined) set.defaultDescription = str(b.defaultDescription, 400);
+    if (b.defaultOgImage !== undefined) set.defaultOgImage = str(b.defaultOgImage, 500);
+    if (b.robotsDisallow !== undefined) set.robotsDisallow = (Array.isArray(b.robotsDisallow) ? b.robotsDisallow : String(b.robotsDisallow).split("\n")).map((x) => str(x, 200)).filter((x) => x.startsWith("/")).slice(0, 50);
+    res.json(await Setting.findOneAndUpdate({ key: "site" }, set, { new: true, upsert: true, setDefaultsOnInsert: true }));
   } catch (e) { n(e); }
 });
 
