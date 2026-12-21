@@ -1,21 +1,20 @@
 import { notFound } from "next/navigation";
 import StaticPage from "../../../lib/StaticPage";
-import { getPage, listKeys, pageMetadata } from "../../../lib/content";
+import { pageMetadata } from "../../../lib/content";
+import { buildProductPage, getProducts } from "../../../lib/shop";
 
-export const dynamicParams = false;
-const prefix = "product__";
-const keyOf = (v) => prefix + v;
+export const revalidate = 30; // new / edited products appear within 30 seconds, no rebuild needed
 
-export function generateStaticParams() {
-  return listKeys(prefix).map((k) => ({ slug: k.slice(prefix.length) }));
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
 }
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  return pageMetadata(getPage(keyOf(slug)));
+  return pageMetadata(await buildProductPage(slug));
 }
 export default async function Page({ params }) {
   const { slug } = await params;
-  const page = getPage(keyOf(slug));
+  const page = await buildProductPage(slug);
   if (!page) notFound();
   return <StaticPage page={page} />;
 }

@@ -12,6 +12,9 @@ const ProductSchema = new mongoose.Schema(
     colours: { type: [{ name: String, hex: String }], default: [] },
     sizes: { type: [String], default: [] },
     stock: { type: Number, default: 50, min: 0 },
+    description: { type: String, default: "" },
+    // Values for the custom fields defined in the admin panel (see FieldDef). Keys are FieldDef.key.
+    attrs: { type: mongoose.Schema.Types.Mixed, default: {} },
     active: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }

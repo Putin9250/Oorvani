@@ -1,4 +1,3 @@
-import Script from "next/script";
 import { SITE_URL } from "../lib/content";
 
 export const metadata = {
@@ -7,11 +6,6 @@ export const metadata = {
 };
 export const viewport = { width: "device-width", initialScale: 1 };
 
-// Public (browser-safe) config only. Never put secrets here.
-const publicConfig = {
-  api: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000",
-  clerkKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || "",
-};
 
 export default function RootLayout({ children }) {
   return (
@@ -24,8 +18,6 @@ export default function RootLayout({ children }) {
       </head>
       <body id="top" data-root="/" suppressHydrationWarning>
         {children}
-        <script dangerouslySetInnerHTML={{ __html: `window.OORVANI=${JSON.stringify(publicConfig)};` }} />
-        <Script src="/assets/main.js" strategy="afterInteractive" />
       </body>
     </html>
   );

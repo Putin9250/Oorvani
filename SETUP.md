@@ -54,4 +54,13 @@ Render > New > Blueprint > pick this repo (uses `render.yaml`). Fill the secret 
 - Stock is reserved when an order is created; unpaid online orders release it after 30 minutes.
 - Old `.html` URLs redirect (301) to the clean URLs.
 - Page content lives in `frontend/content/*.json` (generated from the original static pages), scripts and styles in `frontend/public/assets/`.
-- Admin API (header `x-admin-key`): `GET/POST /api/admin/products`, `PUT/DELETE /api/admin/products/:slug`, `POST /api/admin/products/import`, `GET /api/admin/orders`, `PATCH /api/admin/orders/:orderId`. The admin panel UI comes next.
+
+## Admin panel
+Open `/admin` (e.g. http://localhost:3000/admin) and sign in with `STOREFRONT_ADMIN_KEY`.
+- **Products:** add, edit, hide, delete, search. New collections can be created from the product form.
+- **Product fields:** add your own fields (Fabric, Care, Occasion...). They appear in the product form and as a section on the product page. Deleting a field removes its values.
+- **Orders:** view and change status (placed, confirmed, shipped, delivered, cancelled).
+- **Import / export:** CSV (Excel or Google Sheets export) or JSON, matched by slug. Download the current catalogue as CSV, edit, import back.
+- **Images:** paste Cloudinary URLs, or set `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` and `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` (unsigned preset) in `frontend/.env.local` to enable the upload button.
+- Changes show on the storefront within about 30 seconds, with no redeploy. The home page shows 4 products per section (new-arrivals, kurtas, co-ords, sarees, sale); other collections appear in Shop all and filters.
+- The admin key is only typed in the browser (session storage) and checked by the API. Use a long random value and keep it private.
