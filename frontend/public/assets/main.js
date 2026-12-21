@@ -372,13 +372,20 @@
   var ac=$('account');
   if(ac){
     var box=$('ac-orders');
+    function trackOf(od){
+      var st=String(od.status||'Confirmed').toLowerCase(),ps=od.payStatus||'',steps=['placed','confirmed','shipped','delivered'];
+      var pay=od.pay==='cod'?'Pay on delivery':(ps==='paid'?'Payment received':ps==='failed'?'Payment failed':'Payment pending');
+      if(st==='cancelled')return '<p class="ord-line"><b>Status:</b> Cancelled · '+pay+'</p>';
+      var at=Math.max(0,steps.indexOf(st));
+      return '<p class="ord-line"><b>Status:</b> '+st.charAt(0).toUpperCase()+st.slice(1)+' · '+pay+'</p><ol class="ord-steps">'+steps.map(function(x,i){return '<li class="'+(i<=at?'on':'')+'">'+x.charAt(0).toUpperCase()+x.slice(1)+'</li>'}).join('')+'</ol>';
+    }
     function showOrders(ords){
     $('ac-count').textContent=ords.length;
     if(!ords.length){box.innerHTML='<div class="cd-empty"><i><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></i><h3>No orders yet</h3><p>Orders you place will show up here with their invoice.</p><a class="btn" href="'+R+'#new-arrivals">Start shopping '+ARROW+'</a></div>'}
     else box.innerHTML=ords.map(function(od){
       var d=new Date(od.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
       return '<article class="ord"><header><div><strong>Order '+od.id+'</strong><small>Placed '+d+' · '+(PAYN[od.pay]||od.pay)+'</small></div><span class="ord-st st-'+String(od.status||'Confirmed').toLowerCase()+'">'+(od.status||'Confirmed')+'</span></header>'+
-        '<div class="ord-items">'+od.items.map(function(it){return '<a href="'+R+it.h+'" title="'+esc(it.n)+'"><img src="'+img(it.i)+'" alt="'+esc(it.n)+'"></a>'}).join('')+'</div>'+
+        '<div class="ord-track">'+trackOf(od)+'</div><div class="ord-items">'+od.items.map(function(it){return '<a href="'+R+it.h+'" title="'+esc(it.n)+'"><img src="'+img(it.i)+'" alt="'+esc(it.n)+'"></a>'}).join('')+'</div>'+
         '<footer><span>'+od.items.reduce(function(a,b){return a+b.q},0)+' item(s) · <b>'+inr(od.total)+'</b></span><a class="btn sm btn-ghost" href="'+R+'invoice?id='+od.id+'">View invoice</a></footer></article>';
     }).join('');
     }

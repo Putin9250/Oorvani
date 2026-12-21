@@ -830,3 +830,7 @@ body.lb-open{overflow:hidden}
 #stock-note.show{opacity:1;transform:translate(-50%,0)}
 
 .ord-st.st-cancelled{background:rgba(169,54,10,.12);color:#A9360A}.ord-st.st-pending,.ord-st.st-processing{background:rgba(67,47,129,.12);color:#432F81}.ord-st.st-shipped{background:rgba(67,47,129,.18);color:#432F81}
+
+.ord-line{margin:10px 0 6px;font-size:.92rem}.ord-steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 10px}
+.ord-steps li{flex:1;text-align:center;font-size:.78rem;font-weight:700;padding:6px 4px;border-radius:8px;background:rgba(81,69,54,.08);color:#8a7f6e}
+.ord-steps li.on{background:#432F81;color:#fff}
