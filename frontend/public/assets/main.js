@@ -50,7 +50,13 @@
   /* Header account icon: signed-out visitors get Clerk's sign-in popup, signed-in ones go to /account. */
   var acctLink=document.querySelector('.icons a[href$="/account"]');
   if(CFG.clerkKey&&acctLink){
-    loadClerk();
+    loadClerk().then(function(c){
+      if(!c||!c.user||document.getElementById('hd-signout'))return;
+      var b=document.createElement('a');b.id='hd-signout';b.href='#';b.title='Sign out';b.setAttribute('aria-label','Sign out');
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
+      b.addEventListener('click',function(e){e.preventDefault();c.signOut().then(function(){location.href=R})});
+      acctLink.parentNode.insertBefore(b,acctLink.nextSibling);
+    });
     acctLink.addEventListener('click',function(e){var c=window.Clerk&&window.Clerk.loaded?window.Clerk:null;
       if(c&&!c.user){e.preventDefault();c.openSignIn({forceRedirectUrl:location.origin+R+'account'})}});
   }
@@ -374,7 +380,7 @@
     if(!ords.length){box.innerHTML='<div class="cd-empty"><i><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></i><h3>No orders yet</h3><p>Orders you place will show up here with their invoice.</p><a class="btn" href="'+R+'#new-arrivals">Start shopping '+ARROW+'</a></div>'}
     else box.innerHTML=ords.map(function(od){
       var d=new Date(od.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-      return '<article class="ord"><header><div><strong>Order '+od.id+'</strong><small>Placed '+d+' · '+(PAYN[od.pay]||od.pay)+'</small></div><span class="ord-st">'+(od.status||'Confirmed')+'</span></header>'+
+      return '<article class="ord"><header><div><strong>Order '+od.id+'</strong><small>Placed '+d+' · '+(PAYN[od.pay]||od.pay)+'</small></div><span class="ord-st st-'+String(od.status||'Confirmed').toLowerCase()+'">'+(od.status||'Confirmed')+'</span></header>'+
         '<div class="ord-items">'+od.items.map(function(it){return '<a href="'+R+it.h+'" title="'+esc(it.n)+'"><img src="'+img(it.i)+'" alt="'+esc(it.n)+'"></a>'}).join('')+'</div>'+
         '<footer><span>'+od.items.reduce(function(a,b){return a+b.q},0)+' item(s) · <b>'+inr(od.total)+'</b></span><a class="btn sm btn-ghost" href="'+R+'invoice?id='+od.id+'">View invoice</a></footer></article>';
     }).join('');
@@ -389,6 +395,11 @@
           $('ac-count').textContent='0';
           $('ac-signin').addEventListener('click',function(){c.openSignIn({forceRedirectUrl:location.href})});return;
         }
+        var u=c.user,em=u.primaryEmailAddress&&u.primaryEmailAddress.emailAddress||'',nm=u.fullName||u.firstName||em||'Customer';
+        var pr=document.querySelector('.ac-profile div');
+        if(pr){pr.innerHTML='<strong>'+esc(nm)+'</strong><small>'+esc(em)+'</small><br><button class="btn sm btn-ghost" id="ac-signout" type="button" style="margin-top:8px">Sign out</button>';
+          $('ac-signout').addEventListener('click',function(){c.signOut().then(function(){location.href=R})})}
+        var note=document.querySelector('#account > p');if(note)note.textContent='Track your orders and their status here.';
         api('/api/orders/mine').then(function(r){showOrders(r.orders.map(localOrder))}).catch(function(){showOrders(ords)});
       });
     }else showOrders(ords);

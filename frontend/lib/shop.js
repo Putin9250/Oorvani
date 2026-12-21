@@ -6,15 +6,16 @@ import { getPage } from "./content";
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
 const REVALIDATE = 30; // seconds: admin changes show on the site within this time
 
-async function api(p) {
+/** Returns { status, data }. status 0 means the API could not be reached at all. */
+async function apiRaw(p) {
   try {
     const r = await fetch(API + p, { next: { revalidate: REVALIDATE } });
-    if (!r.ok) return null;
-    return await r.json();
+    return { status: r.status, data: r.ok ? await r.json() : null };
   } catch {
-    return null;
+    return { status: 0, data: null };
   }
 }
+const api = async (p) => (await apiRaw(p)).data;
 
 let seedCache;
 function seed() {
@@ -33,9 +34,10 @@ export async function getProducts() {
   return items;
 }
 export async function getProduct(slug) {
-  const r = await api("/api/products/" + encodeURIComponent(slug));
-  if (r && r.slug) return r;
-  return seed().find((p) => p.slug === slug) || null;
+  const r = await apiRaw("/api/products/" + encodeURIComponent(slug));
+  if (r.data && r.data.slug) return r.data;
+  // A hidden or deleted product answers 404 and must stay gone. The bundled starter catalogue is only for when the API is down.
+  return r.status === 0 ? seed().find((p) => p.slug === slug) || null : null;
 }
 export async function getFields() {
   const r = await api("/api/fields");
