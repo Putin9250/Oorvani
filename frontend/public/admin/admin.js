@@ -300,7 +300,11 @@
     $('rf').onclick = function () { load().then(ordersView) };
     $('oq').oninput = function () { S.oq = this.value; ordersView(); var e = $('oq'); e.focus(); e.setSelectionRange(e.value.length, e.value.length) };
     m.querySelectorAll('[data-o]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); S.open[a.dataset.o] = !S.open[a.dataset.o]; ordersView() } });
-    m.querySelectorAll('[data-s]').forEach(function (s) { s.onchange = function () { api('/orders/' + s.dataset.s, 'PATCH', { status: s.value }).then(function () { toast('Status updated') }).catch(fail) } });
+    m.querySelectorAll('[data-s]').forEach(function (s) { s.onchange = function () {
+      var id = s.dataset.s, o = S.orders.filter(function (x) { return x.orderId === id })[0], prev = o ? o.status : 'placed', v = s.value;
+      s.disabled = true;
+      api('/orders/' + id, 'PATCH', { status: v }).then(function (r) { if (o) { o.status = v; if (r && r.order) { o.payStatus = r.order.payStatus; o.stockReleased = r.order.stockReleased } } toast('Order ' + id + ' is now ' + v + (v === 'cancelled' ? ' - pieces returned to stock' : '')); ordersView() }).catch(function (e) { s.disabled = false; s.value = prev; fail(e) })
+    } });
   }
 
   /* ---------- custom fields (dynamic schema) ---------- */
