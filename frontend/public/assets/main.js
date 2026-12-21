@@ -51,11 +51,8 @@
   var acctLink=document.querySelector('.icons a[href$="/account"]');
   if(CFG.clerkKey&&acctLink){
     loadClerk().then(function(c){
-      if(!c||!c.user||document.getElementById('hd-signout'))return;
-      var b=document.createElement('a');b.id='hd-signout';b.href='#';b.title='Sign out';b.setAttribute('aria-label','Sign out');
-      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
-      b.addEventListener('click',function(e){e.preventDefault();c.signOut().then(function(){location.href=R})});
-      acctLink.parentNode.insertBefore(b,acctLink.nextSibling);
+      if(!c||!c.user||!c.user.imageUrl)return;
+      acctLink.innerHTML='<img src="'+esc(c.user.imageUrl)+'" alt="My account" style="width:28px;height:28px;border-radius:50%;object-fit:cover;display:block">';
     });
     acctLink.addEventListener('click',function(e){var c=window.Clerk&&window.Clerk.loaded?window.Clerk:null;
       if(c&&!c.user){e.preventDefault();c.openSignIn({forceRedirectUrl:location.origin+R+'account'})}});
@@ -396,6 +393,7 @@
           $('ac-signin').addEventListener('click',function(){c.openSignIn({forceRedirectUrl:location.href})});return;
         }
         var u=c.user,em=u.primaryEmailAddress&&u.primaryEmailAddress.emailAddress||'',nm=u.fullName||u.firstName||em||'Customer';
+        var av=document.querySelector('.ac-av');if(av&&u.imageUrl)av.innerHTML='<img src="'+esc(u.imageUrl)+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
         var pr=document.querySelector('.ac-profile div');
         if(pr){pr.innerHTML='<strong>'+esc(nm)+'</strong><small>'+esc(em)+'</small><br><button class="btn sm btn-ghost" id="ac-signout" type="button" style="margin-top:8px">Sign out</button>';
           $('ac-signout').addEventListener('click',function(){c.signOut().then(function(){location.href=R})})}
