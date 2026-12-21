@@ -35,7 +35,7 @@
     var soft = function (p) { return p.catch(function (e) { if (e.status === 401) throw e; return {} }) };
     return Promise.all([api('/products'), api('/fields'), api('/orders'), soft(api('/posts')), soft(api('/seo')), soft(api('/settings')),
       fetch('/api/site-index').then(function (r) { return r.json() }).catch(function () { return {} })])
-      .then(function (r) { S.products = (r[0].items || []).map(function (p) { p.images = p.images || []; p.sizes = p.sizes || []; p.colours = p.colours || []; p.attrs = p.attrs || {}; return p }); S.fields = r[1].items || []; S.orders = (r[2].orders || []).map(function (o) { o.items = o.items || []; o.address = o.address || {}; return o }); S.posts = r[3].items || []; S.seo = r[4].items || []; S.settings = r[5] || {}; S.site = r[6] || {} }).catch(fail);
+      .then(function (r) { S.products = (r[0].items || []).map(function (p) { p.images = p.images || []; p.sizes = normSizes(p.sizes); p.colours = p.colours || []; p.attrs = p.attrs || {}; return p }); S.fields = r[1].items || []; S.orders = (r[2].orders || []).map(function (o) { o.items = o.items || []; o.address = o.address || {}; return o }); S.posts = r[3].items || []; S.seo = r[4].items || []; S.settings = r[5] || {}; S.site = r[6] || {} }).catch(fail);
   }
   function cats() { var m = {}; S.products.forEach(function (p) { m[p.category] = p.categoryLabel }); return m }
 
@@ -202,12 +202,19 @@
   }
 
   var SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+  /* Splits run-together sizes ("XSSMLXLXXL3XL" -> XS,S,M,L,XL,XXL,3XL), removes duplicates and puts them in the usual order. */
+  function normSizes(a) {
+    var out = [];
+    (a || []).forEach(function (x) { x = String(x == null ? '' : x).trim().toUpperCase(); if (!x) return; if (/^[SMLX0-9]{4,}$/.test(x)) { var t = x.match(/\dXL|XXL|XL|XS|S|M|L|\d+/g); if (t && t.join('') === x) { out = out.concat(t); return } } out.push(x) });
+    out = out.filter(function (v, i) { return out.indexOf(v) === i });
+    return out.sort(function (a, b) { var i = SIZES.indexOf(a), j = SIZES.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || (a < b ? -1 : a > b ? 1 : 0) });
+  }
   var hex7 = function (h) { h = String(h || '').trim(); if (/^#[0-9a-f]{6}$/i.test(h)) return h; var m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(h); return m ? '#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : '#cccccc' };
   function editForm(p) {
     var isNew = !p; p = p || { images: [], colours: [], sizes: [], stock: 50, active: true, attrs: {} };
     var C = cats(); ['new-arrivals', 'kurtas', 'co-ords', 'sarees', 'sale'].forEach(function (k) { if (!C[k]) C[k] = { 'new-arrivals': 'New Arrivals', kurtas: 'Kurtas', 'co-ords': 'Co-ords', sarees: 'Sarees', sale: 'Sale' }[k] });
     var cc = p.category || 'kurtas';
-    var st = { images: (p.images || []).slice(), sizes: (p.sizes || []).slice(), colours: (p.colours || []).map(function (c) { return { name: c.name, hex: hex7(c.hex) } }) };
+    var st = { images: (p.images || []).slice(), sizes: normSizes(p.sizes), colours: (p.colours || []).map(function (c) { return { name: c.name, hex: hex7(c.hex) } }) };
     st.base = {}; var vs = p.variants || [];
     st.colours.forEach(function (c) { c.stk = {}; vs.forEach(function (v) { if (v.color === c.name) c.stk[v.size] = v.stock }) });
     vs.forEach(function (v) { if (v.color === '') st.base[v.size] = v.stock });
@@ -237,7 +244,7 @@
     var sizes = function () {
       var all = SIZES.concat(st.sizes.filter(function (s) { return SIZES.indexOf(s) < 0 }));
       $('szs').innerHTML = all.map(function (s) { return '<button type="button" class="chip' + (st.sizes.indexOf(s) > -1 ? ' on' : '') + '" data-s="' + esc(s) + '">' + esc(s) + '</button>' }).join('');
-      $('szs').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { var s = b.dataset.s, i = st.sizes.indexOf(s); i > -1 ? st.sizes.splice(i, 1) : st.sizes.push(s); sizes() } });
+      $('szs').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { var s = b.dataset.s, i = st.sizes.indexOf(s); i > -1 ? st.sizes.splice(i, 1) : st.sizes.push(s); st.sizes = normSizes(st.sizes); sizes() } });
       stockGrid();
     };
     var colours = function () {
@@ -262,7 +269,7 @@
     $('x').onclick = function () { $('md').innerHTML = '' };
     $('f_cat').onchange = function () { $('nc').hidden = this.value !== '__new' };
     $('addc').onclick = function () { st.colours.push({ name: '', hex: '#432F81', stk: {} }); colours(); var n = $('cls').querySelectorAll('[data-cn]'); n[n.length - 1].focus() };
-    $('f_szb').onclick = function () { var v = $('f_sz').value.trim().toUpperCase(); if (v && st.sizes.indexOf(v) < 0) st.sizes.push(v); $('f_sz').value = ''; sizes() };
+    $('f_szb').onclick = function () { var v = $('f_sz').value.trim().toUpperCase(); normSizes([v]).forEach(function (z) { if (st.sizes.indexOf(z) < 0) st.sizes.push(z) }); st.sizes = normSizes(st.sizes); $('f_sz').value = ''; sizes() };
     $('f_sz').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f_szb').click() } };
     function addImg() { var u = $('f_url_in').value.trim(); if (!u) return; if (!okImg(u)) { $('fe').textContent = IMG_MSG; return } $('fe').textContent = ''; if (st.images.indexOf(u) < 0) st.images.push(u); $('f_url_in').value = ''; photos() }
     $('f_url').onclick = addImg; $('f_url_in').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); addImg() } };
@@ -321,7 +328,7 @@
     Object.keys(o).forEach(function (k) { var v = o[k]; if (v === '' || v == null) return;
       if (k === 'price' || k === 'mrp' || k === 'stock') p[k] = Number(v);
       else if (k === 'active') p.active = !/^(false|no|0)$/i.test(String(v));
-      else if (k === 'sizes') p.sizes = list(v).length ? list(v) : String(v).split(',').map(function (x) { return x.trim() }).filter(Boolean);
+      else if (k === 'sizes') p.sizes = normSizes(list(v).length ? list(v) : String(v).split(',').map(function (x) { return x.trim() }).filter(Boolean));
       else if (k === 'images') p.images = list(v);
       else if (k === 'stock_by_variant') p._sbv = list(v);
       else if (k === 'colours') p.colours = list(v).map(function (x) { var m = x.match(/^(.*?)\s*[:\s]\s*(#[0-9a-fA-F]{3,8})$/); return m ? { name: m[1], hex: m[2] } : null }).filter(Boolean);
