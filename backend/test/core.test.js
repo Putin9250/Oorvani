@@ -51,3 +51,23 @@ test("HTTP: health, admin guard, unknown route", async () => {
   assert.equal((await fetch(base + "/nope")).status, 404);
   srv.close();
 });
+
+test("Admin email/password login", async () => {
+  process.env.ADMIN_EMAIL = "Admin@Test.com"; process.env.ADMIN_PASSWORD = "pw-123";
+  const mod = await import("../src/config.js");
+  mod.config.adminEmail = "admin@test.com"; mod.config.adminPassword = "pw-123";
+  const { adminLogin } = await import("../src/lib/auth.js");
+  assert.equal(await adminLogin("admin@test.com", "bad"), null);
+  const token = await adminLogin(" ADMIN@test.com ", "pw-123");
+  assert.ok(token);
+  const srv = (await import("../src/app.js")).createApp().listen(0);
+  const base = `http://127.0.0.1:${srv.address().port}/api/admin`;
+  assert.equal((await fetch(base + "/ping", { headers: { Authorization: "Bearer " + token } })).status, 200);
+  assert.equal((await fetch(base + "/ping", { headers: { Authorization: "Bearer x.y.z" } })).status, 401);
+  assert.equal((await fetch(base + "/ping", { headers: { "x-admin-key": "test-admin-key" } })).status, 200);
+  const bad = await fetch(base + "/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "admin@test.com", password: "no" }) });
+  assert.equal(bad.status, 401);
+  const good = await fetch(base + "/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "admin@test.com", password: "pw-123" }) });
+  assert.equal(good.status, 200); assert.ok((await good.json()).token);
+  srv.close();
+});

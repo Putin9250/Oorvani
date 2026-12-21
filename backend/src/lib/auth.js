@@ -1,6 +1,6 @@
 import { createPublicKey } from "node:crypto";
 import { timingSafeEqual } from "node:crypto";
-import { jwtVerify } from "jose";
+import { SignJWT, jwtVerify } from "jose";
 import { config } from "../config.js";
 
 let keyPromise;
@@ -36,11 +36,30 @@ export async function requireUser(req, res, next) {
 }
 
 /** Admin endpoints are protected with the STOREFRONT_ADMIN_KEY header (x-admin-key). */
-export function requireAdmin(req, res, next) {
-  const given = Buffer.from(String(req.headers["x-admin-key"] || ""));
-  const real = Buffer.from(config.adminKey || "");
-  if (!real.length || given.length !== real.length || !timingSafeEqual(given, real)) {
-    return res.status(401).json({ error: "Invalid admin key." });
+const safeEq = (x, y) => {
+  const a = Buffer.from(String(x)), b = Buffer.from(String(y));
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+const secret = () => new TextEncoder().encode("admin-session:" + config.adminKey);
+
+/** Checks ADMIN_EMAIL / ADMIN_PASSWORD (from env) and returns a 12-hour session token, or null. */
+export async function adminLogin(email, password) {
+  if (!config.adminEmail || !config.adminPassword || !config.adminKey) return null;
+  const okEmail = safeEq(String(email || "").trim().toLowerCase(), config.adminEmail);
+  const okPass = safeEq(password || "", config.adminPassword);
+  if (!(okEmail && okPass)) return null;
+  return new SignJWT({ role: "admin" }).setProtectedHeader({ alg: "HS256" }).setSubject(config.adminEmail).setExpirationTime("12h").sign(secret());
+}
+
+/** Accepts the admin session token (Authorization: Bearer ...) or, for scripts, the x-admin-key header. */
+export async function requireAdmin(req, res, next) {
+  if (config.adminKey && safeEq(req.headers["x-admin-key"] || "", config.adminKey)) return next();
+  const m = /^Bearer (.+)$/.exec(req.headers.authorization || "");
+  if (m) {
+    try {
+      const { payload } = await jwtVerify(m[1], secret());
+      if (payload.role === "admin") return next();
+    } catch { /* fall through */ }
   }
-  next();
+  res.status(401).json({ error: "Please sign in again." });
 }

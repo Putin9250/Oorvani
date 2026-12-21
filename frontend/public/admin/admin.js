@@ -10,7 +10,7 @@
 
   function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; root.appendChild(t); setTimeout(function () { t.remove() }, 2600) }
   function api(path, method, body) {
-    return fetch(API + '/api/admin' + path, { method: method || 'GET', headers: { 'Content-Type': 'application/json', 'x-admin-key': S.key }, body: body ? JSON.stringify(body) : undefined })
+    return fetch(API + '/api/admin' + path, { method: method || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + S.key }, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {} }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Request failed'); e.status = r.status; throw e } return j }) },
         function () { throw new Error('Cannot reach the API at ' + API + '. Is the backend running?') });
   }
@@ -18,10 +18,14 @@
 
   /* ---------- login ---------- */
   function loginView() {
-    root.innerHTML = '<form class="login" id="lf"><h2>Oorvani admin</h2><p class="muted">Enter your admin key (STOREFRONT_ADMIN_KEY).</p><label>Admin key</label><input type="password" id="lk" autocomplete="current-password" autofocus><p class="err" id="le"></p><button class="btn" type="submit">Sign in</button></form>';
+    root.innerHTML = '<form class="login" id="lf"><h2>Oorvani admin</h2><p class="muted">Sign in with the admin email and password set in the backend .env.</p><label>Email</label><input type="text" id="le_m" autocomplete="username" autofocus style="margin-bottom:10px"><label>Password</label><input type="password" id="lk" autocomplete="current-password"><p class="err" id="le"></p><button class="btn" type="submit">Sign in</button></form>';
     $('lf').onsubmit = function (e) {
-      e.preventDefault(); S.key = $('lk').value.trim();
-      api('/ping').then(function () { sessionStorage.setItem('oorvani_admin', S.key); load().then(draw) }).catch(function (er) { S.key = ''; $('le').textContent = er.status === 401 ? 'That key is not correct.' : er.message });
+      e.preventDefault();
+      fetch(API + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('le_m').value, password: $('lk').value }) })
+        .then(function (r) { return r.json().catch(function () { return {} }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Sign in failed'); return j }) },
+          function () { throw new Error('Cannot reach the API at ' + API + '. Is the backend running?') })
+        .then(function (j) { S.key = j.token; sessionStorage.setItem('oorvani_admin', S.key); return load().then(draw) })
+        .catch(function (er) { $('le').textContent = er.message });
     };
   }
 

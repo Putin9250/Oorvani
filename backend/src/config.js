@@ -8,6 +8,8 @@ export const config = {
   corsOrigins: (process.env.CORS_ORIGIN || "http://localhost:3000").split(",").map((s) => s.trim()).filter(Boolean),
   razorpay: { keyId: process.env.RAZORPAY_KEY_ID || "", keySecret: process.env.RAZORPAY_KEY_SECRET || "" },
   adminKey: process.env.STOREFRONT_ADMIN_KEY || "",
+  adminEmail: (process.env.ADMIN_EMAIL || "").trim().toLowerCase(),
+  adminPassword: process.env.ADMIN_PASSWORD || "",
   clerk: { issuer: (process.env.CLERK_ISSUER || "").replace(/\/$/, ""), jwtKey: pem(process.env.CLERK_JWT_KEY) },
 };
 

@@ -2,10 +2,18 @@ import { Router } from "express";
 import { Product } from "../models/Product.js";
 import { Order } from "../models/Order.js";
 import { FieldDef } from "../models/FieldDef.js";
-import { requireAdmin } from "../lib/auth.js";
+import rateLimit from "express-rate-limit";
+import { adminLogin, requireAdmin } from "../lib/auth.js";
 
 // Everything here needs the x-admin-key header. The admin panel UI (next phase) calls these endpoints.
 const r = Router();
+// Public: email + password from ADMIN_EMAIL / ADMIN_PASSWORD in backend/.env. Limited to 10 tries per 15 minutes.
+r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false }), async (req, res, n) => {
+  try {
+    const token = await adminLogin(req.body.email, req.body.password);
+    token ? res.json({ token }) : res.status(401).json({ error: "Email or password is not correct." });
+  } catch (e) { n(e); }
+});
 r.use(requireAdmin);
 r.get("/ping", (_q, res) => res.json({ ok: true }));
 
