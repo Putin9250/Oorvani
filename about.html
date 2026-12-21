@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About Oorvani | Oorvani</title>
 <meta name="description" content="About Oorvani: tradition woven into everyday.">
-<link rel="icon" href="assets/logo.png">
+<link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does Oorvani stand for?", "acceptedAnswer": {"@type": "Answer", "text": "Oorvani is an Indian ethnic-wear label built around tradition woven into everyday: kurtas, co-ords and sarees in modern silhouettes."}}, {"@type": "Question", "name": "Who is Oorvani made for?", "acceptedAnswer": {"@type": "Answer", "text": "Oorvani is designed for anyone who wants easy, comfortable Indian wear for daily life, work, family gatherings and festive days."}}, {"@type": "Question", "name": "How can I get in touch with Oorvani?", "acceptedAnswer": {"@type": "Answer", "text": "Customers can reach the team through the contact page, which has a contact form and the customer care details."}}]}</script><!-- SEO (move to a CMS/admin field later)\n     title: About Oorvani | Oorvani\n     description: About Oorvani: tradition woven into everyday.\n     keywords: about oorvani, indian ethnic wear brand, kurta brand\n     schema: FAQPage (above). -->
 </head>
 <body id="top" data-root="">
 
@@ -18,6 +19,7 @@
   <div class="wrap nav">
     <a href="index.html" aria-label="Oorvani home"><img class="logo" src="assets/logo.png" alt="Oorvani"></a>
     <nav class="nav-links" aria-label="Main">
+      <a href="shop.html">Shop All</a>
       <a href="index.html#new-arrivals">New Arrivals</a>
       <a href="index.html#kurtas">Kurtas</a>
       <a href="index.html#co-ords">Co-ords</a>
@@ -26,9 +28,10 @@
     </nav>
     <div class="icons">
       <button class="icon-btn" id="open-search" type="button" aria-label="Search" aria-controls="search-panel"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
-      <a href="#" aria-label="Account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>
+      <a href="account.html" aria-label="My account and orders"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>
       <a href="contact.html" class="contact-ic" aria-label="Contact us"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></a>
-      <button class="icon-btn cart" id="open-cart" type="button" aria-label="Open bag" aria-controls="cart-drawer"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span id="cart-count">2</span></button>
+      <button class="icon-btn cart" id="open-wish" type="button" aria-label="Open wishlist" aria-controls="wish-drawer"><svg viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg><span id="wish-count" hidden>0</span></button>
+      <button class="icon-btn cart" id="open-cart" type="button" aria-label="Open bag" aria-controls="cart-drawer"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span id="cart-count" hidden>0</span></button>
       <button class="icon-btn burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path class="ln ln1" d="M4 7h16"/><path class="ln ln2" d="M4 12h16"/><path class="ln ln3" d="M4 17h16"/></svg></button>
     </div>
   </div>
@@ -42,6 +45,7 @@
   <nav>
     <div class="drawer-group">
       <h4>Shop</h4>
+      <a href="shop.html">Shop All</a>
       <a href="index.html#new-arrivals">New Arrivals</a>
       <a href="index.html#kurtas">Kurtas</a>
       <a href="index.html#co-ords">Co-ords</a>
@@ -102,10 +106,20 @@
   <div class="cd-body" id="cd-body"></div>
   <div class="cd-foot" id="cd-foot">
     <div class="cd-total"><span>Subtotal</span><span id="cd-sub">₹0</span></div>
-    <p class="cd-note">Free shipping across India. Taxes included.</p>
-    <a class="btn block" href="#">Checkout <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <p class="cd-note">Free shipping across India. Taxes included.  T&C Applied.</p>
+    <a class="btn block" href="checkout.html">Checkout <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <a class="btn btn-ghost block" href="index.html#new-arrivals" data-close>Continue shopping</a>
   </div>
+</aside>
+
+<!-- Wishlist drawer -->
+<aside class="cart-drawer" id="wish-drawer" role="dialog" aria-modal="true" aria-label="Wishlist" aria-hidden="true">
+  <div class="cd-head">
+    <h2>Wishlist</h2>
+    <p>Pieces you love, saved for later.</p>
+    <button class="cd-close" id="close-wish" type="button" aria-label="Close wishlist"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="cd-body" id="wd-body"></div>
 </aside>
 <!-- ================= END: Header ================= -->
 
@@ -127,12 +141,20 @@
         <article class="tile"><div class="bar" style="background:var(--orange)"></div><h3>Simple to shop</h3><p>Clear sizing, flexible payment options and easy returns.</p></article>
       </div>
     </div>
-    <div class="wrap narrow cta-row">
+    <!-- <div class="wrap narrow cta-row">
       <a class="btn" href="index.html#new-arrivals">Shop Collection <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn btn-ghost" href="contact.html">Contact us</a>
-    </div>
+    </div> -->
   </section>
   <!-- ================= END: About page ================= -->
+
+  <!-- FAQ SCHEMA NOTE: this FAQPage JSON-LD (in <head>) is hand-written to match the visible FAQs below.
+     When FAQs become dynamic (added from the admin panel), generate the FAQPage JSON-LD automatically from the saved
+     question/answer rows on every save, so the schema always matches the visible FAQs. -->
+  <section class="section faq-sec" aria-labelledby="faq-about-h"><div class="wrap narrow">
+    <p class="eyebrow">FAQs</p><h2 id="faq-about-h" style="margin-bottom:18px">Frequently asked questions</h2>
+    <div class="faq"><details name="faq-about" open><summary>What does Oorvani stand for?</summary><p>Oorvani is an Indian ethnic-wear label built around tradition woven into everyday: kurtas, co-ords and sarees in modern silhouettes.</p></details><details name="faq-about"><summary>Who is Oorvani made for?</summary><p>Oorvani is designed for anyone who wants easy, comfortable Indian wear for daily life, work, family gatherings and festive days.</p></details><details name="faq-about"><summary>How can I get in touch with Oorvani?</summary><p>Customers can reach the team through the contact page, which has a contact form and the customer care details.</p></details></div>
+  </div></section>
 </main>
 
 <!-- ================= START: Footer ================= -->
@@ -153,6 +175,7 @@
     <nav class="f-col" aria-label="Shop">
       <h4>Shop</h4>
       <ul>
+        <li><a href="shop.html">Shop All</a></li>
         <li><a href="index.html#new-arrivals">New Arrivals</a></li>
         <li><a href="index.html#kurtas">Kurtas</a></li>
         <li><a href="index.html#co-ords">Co-ords</a></li>

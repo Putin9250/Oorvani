@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Care for Your Ethnic Wear | Oorvani</title>
 <meta name="description" content="Simple habits that keep your favourite pieces looking their best.">
-<link rel="icon" href="../assets/logo.png">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I machine wash ethnic wear?", "acceptedAnswer": {"@type": "Answer", "text": "Always follow the care label. Delicate fabrics and embroidered pieces are usually better washed by hand or dry cleaned."}}, {"@type": "Question", "name": "How should I store sarees and kurtas?", "acceptedAnswer": {"@type": "Answer", "text": "Store them folded in breathable cotton covers, away from direct sunlight and damp. Refold silk sarees now and then to avoid permanent creases."}}, {"@type": "Question", "name": "How do I remove creases?", "acceptedAnswer": {"@type": "Answer", "text": "Iron on a low heat setting, on the reverse side of the fabric, and use a cloth between the iron and delicate work."}}]}</script><!-- SEO (move to a CMS/admin field later)\n     title: How to Care for Your Ethnic Wear | Oorvani\n     description: Simple habits that keep your favourite pieces looking their best.\n     keywords: oorvani blog, care, ethnic wear tips\n     schema: FAQPage (above) + Article/BlogPosting + BreadcrumbList. -->
 </head>
 <body id="top" data-root="../">
 
@@ -18,6 +19,7 @@
   <div class="wrap nav">
     <a href="../index.html" aria-label="Oorvani home"><img class="logo" src="../assets/logo.png" alt="Oorvani"></a>
     <nav class="nav-links" aria-label="Main">
+      <a href="../shop.html">Shop All</a>
       <a href="../index.html#new-arrivals">New Arrivals</a>
       <a href="../index.html#kurtas">Kurtas</a>
       <a href="../index.html#co-ords">Co-ords</a>
@@ -26,9 +28,10 @@
     </nav>
     <div class="icons">
       <button class="icon-btn" id="open-search" type="button" aria-label="Search" aria-controls="search-panel"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
-      <a href="#" aria-label="Account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>
+      <a href="../account.html" aria-label="My account and orders"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>
       <a href="../contact.html" class="contact-ic" aria-label="Contact us"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></a>
-      <button class="icon-btn cart" id="open-cart" type="button" aria-label="Open bag" aria-controls="cart-drawer"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span id="cart-count">2</span></button>
+      <button class="icon-btn cart" id="open-wish" type="button" aria-label="Open wishlist" aria-controls="wish-drawer"><svg viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg><span id="wish-count" hidden>0</span></button>
+      <button class="icon-btn cart" id="open-cart" type="button" aria-label="Open bag" aria-controls="cart-drawer"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span id="cart-count" hidden>0</span></button>
       <button class="icon-btn burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path class="ln ln1" d="M4 7h16"/><path class="ln ln2" d="M4 12h16"/><path class="ln ln3" d="M4 17h16"/></svg></button>
     </div>
   </div>
@@ -42,6 +45,7 @@
   <nav>
     <div class="drawer-group">
       <h4>Shop</h4>
+      <a href="../shop.html">Shop All</a>
       <a href="../index.html#new-arrivals">New Arrivals</a>
       <a href="../index.html#kurtas">Kurtas</a>
       <a href="../index.html#co-ords">Co-ords</a>
@@ -102,10 +106,20 @@
   <div class="cd-body" id="cd-body"></div>
   <div class="cd-foot" id="cd-foot">
     <div class="cd-total"><span>Subtotal</span><span id="cd-sub">₹0</span></div>
-    <p class="cd-note">Free shipping across India. Taxes included.</p>
-    <a class="btn block" href="#">Checkout <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <p class="cd-note">Free shipping across India. Taxes included.  T&C Applied.</p>
+    <a class="btn block" href="../checkout.html">Checkout <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <a class="btn btn-ghost block" href="../index.html#new-arrivals" data-close>Continue shopping</a>
   </div>
+</aside>
+
+<!-- Wishlist drawer -->
+<aside class="cart-drawer" id="wish-drawer" role="dialog" aria-modal="true" aria-label="Wishlist" aria-hidden="true">
+  <div class="cd-head">
+    <h2>Wishlist</h2>
+    <p>Pieces you love, saved for later.</p>
+    <button class="cd-close" id="close-wish" type="button" aria-label="Close wishlist"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="cd-body" id="wd-body"></div>
 </aside>
 <!-- ================= END: Header ================= -->
 
@@ -126,43 +140,43 @@
       <header class="sec-top"><div><p class="eyebrow">Shop this story</p><h2>Pieces we picked for you</h2></div></header>
       <div class="product-grid">
         <article class="product">
-          <a class="thumb g-new" href="../index.html#new-arrivals" aria-label="Rani Burgundy Zari Silk Saree">
+          <a class="thumb g-new" href="../product/rani-burgundy-zari-silk-saree.html" aria-label="Rani Burgundy Zari Silk Saree">
             <span class="badge b-new">New</span>
-            <button class="wish" type="button" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
+            <button class="wish" type="button" data-wish="rani-burgundy-zari-silk-saree" aria-pressed="false" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
             <img class="img-main" src="../Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg" alt="Rani Burgundy Zari Silk Saree" loading="lazy" decoding="async">
             <img class="img-alt" src="../Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
           </a>
-          <h3 title="Rani Burgundy Zari Silk Saree">Rani Burgundy Zari Silk Saree</h3>
+          <h3 title="Rani Burgundy Zari Silk Saree"><a href="../product/rani-burgundy-zari-silk-saree.html">Rani Burgundy Zari Silk Saree</a></h3>
           <p class="price"><span class="now">₹4,490</span> <s>₹6,490</s> <span class="off">31% off</span></p>
         </article>
         <article class="product">
-          <a class="thumb g-new" href="../index.html#new-arrivals" aria-label="Meher Olive Embroidered Co-ord Set">
+          <a class="thumb g-new" href="../product/meher-olive-embroidered-co-ord-set.html" aria-label="Meher Olive Embroidered Co-ord Set">
             <span class="badge b-new">New</span>
-            <button class="wish" type="button" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
+            <button class="wish" type="button" data-wish="meher-olive-embroidered-co-ord-set" aria-pressed="false" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
             <img class="img-main" src="../Prouct%20Image/vertical-editorial-fashion-photograph-full-lengt.jpg" alt="Meher Olive Embroidered Co-ord Set" loading="lazy" decoding="async">
             <img class="img-alt" src="../Prouct%20Image/high-end-editorial-fashion-photograph-for.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
           </a>
-          <h3 title="Meher Olive Embroidered Co-ord Set">Meher Olive Embroidered Co-ord Set</h3>
+          <h3 title="Meher Olive Embroidered Co-ord Set"><a href="../product/meher-olive-embroidered-co-ord-set.html">Meher Olive Embroidered Co-ord Set</a></h3>
           <p class="price"><span class="now">₹2,790</span> <s>₹3,990</s> <span class="off">30% off</span></p>
         </article>
         <article class="product">
-          <a class="thumb g-sale" href="../index.html#sale" aria-label="Utsav Everyday Kurta Combo">
+          <a class="thumb g-sale" href="../product/utsav-everyday-kurta-combo.html" aria-label="Utsav Everyday Kurta Combo">
             <span class="badge b-sale">Sale</span>
-            <button class="wish" type="button" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
+            <button class="wish" type="button" data-wish="utsav-everyday-kurta-combo" aria-pressed="false" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
             <img class="img-main" src="../Prouct%20Image/vertical-editorial-still-life-photograph-of.jpg" alt="Utsav Everyday Kurta Combo" loading="lazy" decoding="async">
             <img class="img-alt" src="../Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
           </a>
-          <h3 title="Utsav Everyday Kurta Combo">Utsav Everyday Kurta Combo</h3>
+          <h3 title="Utsav Everyday Kurta Combo"><a href="../product/utsav-everyday-kurta-combo.html">Utsav Everyday Kurta Combo</a></h3>
           <p class="price"><span class="now">₹1,190</span> <s>₹2,390</s> <span class="off">50% off</span></p>
         </article>
         <article class="product">
-          <a class="thumb g-sale" href="../index.html#sale" aria-label="Sneha Ivory Cotton Kurta">
+          <a class="thumb g-sale" href="../product/sneha-ivory-cotton-kurta.html" aria-label="Sneha Ivory Cotton Kurta">
             <span class="badge b-sale">Sale</span>
-            <button class="wish" type="button" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
+            <button class="wish" type="button" data-wish="sneha-ivory-cotton-kurta" aria-pressed="false" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11Z"/></svg></button>
             <img class="img-main" src="../Prouct%20Image/vertical-editorial-fashion-photograph-full-length.jpg" alt="Sneha Ivory Cotton Kurta" loading="lazy" decoding="async">
             <img class="img-alt" src="../Prouct%20Image/vertical-editorial-fashion-photograph-full-leng.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
           </a>
-          <h3 title="Sneha Ivory Cotton Kurta">Sneha Ivory Cotton Kurta</h3>
+          <h3 title="Sneha Ivory Cotton Kurta"><a href="../product/sneha-ivory-cotton-kurta.html">Sneha Ivory Cotton Kurta</a></h3>
           <p class="price"><span class="now">₹990</span> <s>₹1,990</s> <span class="off">50% off</span></p>
         </article></div>
     </div>
@@ -172,6 +186,14 @@
     </div>
   </article>
   <!-- ================= END: Blog post: how-to-care-for-your-ethnic-wear ================= -->
+
+  <!-- FAQ SCHEMA NOTE: this FAQPage JSON-LD (in <head>) is hand-written to match the visible FAQs below.
+     When FAQs become dynamic (added from the admin panel), generate the FAQPage JSON-LD automatically from the saved
+     question/answer rows on every save, so the schema always matches the visible FAQs. -->
+  <section class="section faq-sec" aria-labelledby="faq-how-to-care-for-your-ethnic-wear-h"><div class="wrap narrow">
+    <p class="eyebrow">FAQs</p><h2 id="faq-how-to-care-for-your-ethnic-wear-h" style="margin-bottom:18px">Frequently asked questions</h2>
+    <div class="faq"><details name="faq-how-to-care-for-your-ethnic-wear" open><summary>Can I machine wash ethnic wear?</summary><p>Always follow the care label. Delicate fabrics and embroidered pieces are usually better washed by hand or dry cleaned.</p></details><details name="faq-how-to-care-for-your-ethnic-wear"><summary>How should I store sarees and kurtas?</summary><p>Store them folded in breathable cotton covers, away from direct sunlight and damp. Refold silk sarees now and then to avoid permanent creases.</p></details><details name="faq-how-to-care-for-your-ethnic-wear"><summary>How do I remove creases?</summary><p>Iron on a low heat setting, on the reverse side of the fabric, and use a cloth between the iron and delicate work.</p></details></div>
+  </div></section>
 </main>
 
 <!-- ================= START: Footer ================= -->
@@ -192,6 +214,7 @@
     <nav class="f-col" aria-label="Shop">
       <h4>Shop</h4>
       <ul>
+        <li><a href="../shop.html">Shop All</a></li>
         <li><a href="../index.html#new-arrivals">New Arrivals</a></li>
         <li><a href="../index.html#kurtas">Kurtas</a></li>
         <li><a href="../index.html#co-ords">Co-ords</a></li>
