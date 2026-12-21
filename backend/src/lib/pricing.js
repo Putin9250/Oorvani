@@ -12,7 +12,8 @@ export async function priceItems(rawItems) {
     const color = String(r.color || ""), size = String(r.size || "");
     if (p.colours.length && !p.colours.some((c) => c.name === color)) throw httpError(400, `Please choose a colour for ${p.name}.`);
     if (p.sizes.length && !p.sizes.includes(size)) throw httpError(400, `Please choose a size for ${p.name}.`);
-    items.push({ slug: p.slug, name: p.name, image: p.images[0] || "", price: p.price, mrp: p.mrp, qty, color: p.colours.length ? color : "", size: p.sizes.length ? size : "" });
+    const sp = (p.sizePrices || []).find((x) => x.size === size && x.price > 0);
+    items.push({ slug: p.slug, name: p.name, image: p.images[0] || "", price: sp ? sp.price : p.price, mrp: sp ? (sp.mrp || p.mrp) : p.mrp, qty, color: p.colours.length ? color : "", size: p.sizes.length ? size : "" });
   }
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
   return { items, total };

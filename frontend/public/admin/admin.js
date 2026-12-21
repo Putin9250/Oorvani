@@ -214,7 +214,7 @@
     var isNew = !p; p = p || { images: [], colours: [], sizes: [], stock: 50, active: true, attrs: {} };
     var C = cats(); ['new-arrivals', 'kurtas', 'co-ords', 'sarees', 'sale'].forEach(function (k) { if (!C[k]) C[k] = { 'new-arrivals': 'New Arrivals', kurtas: 'Kurtas', 'co-ords': 'Co-ords', sarees: 'Sarees', sale: 'Sale' }[k] });
     var cc = p.category || 'kurtas';
-    var st = { images: (p.images || []).slice(), sizes: normSizes(p.sizes), colours: (p.colours || []).map(function (c) { return { name: c.name, hex: hex7(c.hex) } }) };
+    var st = { images: (p.images || []).slice(), sizes: normSizes(p.sizes), sp: (p.sizePrices || []).slice(), colours: (p.colours || []).map(function (c) { return { name: c.name, hex: hex7(c.hex) } }) };
     st.base = {}; var vs = p.variants || [];
     st.colours.forEach(function (c) { c.stk = {}; vs.forEach(function (v) { if (v.color === c.name) c.stk[v.size] = v.stock }) });
     vs.forEach(function (v) { if (v.color === '') st.base[v.size] = v.stock });
@@ -229,7 +229,7 @@
       '<div id="nc" hidden><label>New collection name</label><input type="text" id="f_ncl" placeholder="e.g. Lehengas"></div>' +
       '<div><label>Selling price (\u20B9)</label><input type="number" id="f_price" min="1" required value="' + esc(p.price) + '"></div>' +
       '<div><label>Original price (\u20B9) <span class="hint">optional, shows a discount</span></label><input type="number" id="f_mrp" min="1" value="' + (p.mrp && p.mrp !== p.price ? esc(p.mrp) : '') + '"></div></div><p class="hint" id="disc"></p></section>' +
-      '<section><h3><b>3</b> Sizes</h3><p class="hint">Tap the sizes you sell. Leave all unselected for free size.</p><div class="chips" id="szs"></div><div class="row" style="margin-top:8px"><input type="text" id="f_sz" placeholder="Other size, e.g. 28" style="width:160px"><button type="button" class="btn alt sm" id="f_szb">Add</button></div></section>' +
+      '<section><h3><b>3</b> Sizes</h3><p class="hint">Tap the sizes you sell. Leave all unselected for free size.</p><div class="chips" id="szs"></div><div id="szp"></div><div class="row" style="margin-top:8px"><input type="text" id="f_sz" placeholder="Other size, e.g. 28" style="width:160px"><button type="button" class="btn alt sm" id="f_szb">Add</button></div></section>' +
       '<section><h3><b>4</b> Colours</h3><div id="cls"></div><button type="button" class="lnk" id="addc">+ Add a colour</button></section>' +
       '<section><h3><b>5</b> Stock and visibility</h3><p class="hint">Pieces available for each colour and size. A sold-out combination is greyed out in the shop and cannot be ordered.</p><div id="stk"></div><div class="grid" style="margin-top:12px"><div><label>Show on the website</label><label class="row"><input type="checkbox" id="f_active"' + (p.active ? ' checked' : '') + '> Visible to customers</label></div></div></section>' +
       '<section><h3><b>6</b> Description</h3><textarea id="f_desc" placeholder="Fabric, fit, care and what makes it special">' + esc(p.description) + '</textarea></section>' +
@@ -241,7 +241,16 @@
       $('ph').querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { st.images.splice(Number(b.dataset.r), 1); photos() } });
       $('ph').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.m); st.images.unshift(st.images.splice(i, 1)[0]); photos() } });
     };
+    var spOf = function (z) { return st.sp.filter(function (x) { return x.size === z })[0] };
+    var sizePrices = function () {
+      var el = $('szp'); if (!el) return;
+      if (!st.sizes.length) { el.innerHTML = ''; return }
+      el.innerHTML = '<p class="hint" style="margin-top:12px">Different price for a size? Fill it in. Blank = the selling price above.</p><table class="stkt"><thead><tr><th>Size</th><th>Selling price</th><th>Original price</th></tr></thead><tbody>' + st.sizes.map(function (z) { var o = spOf(z) || {}; return '<tr><th>' + esc(z) + '</th><td><input type="number" min="1" data-sp="' + esc(z) + '" data-k="price" value="' + (o.price || '') + '" placeholder="same"></td><td><input type="number" min="0" data-sp="' + esc(z) + '" data-k="mrp" value="' + (o.mrp || '') + '" placeholder="same"></td></tr>' }).join('') + '</tbody></table>';
+      el.querySelectorAll('[data-sp]').forEach(function (i) { i.oninput = function () { var z = i.dataset.sp, o = spOf(z); if (!o) { o = { size: z, price: 0, mrp: 0 }; st.sp.push(o) } o[i.dataset.k] = Math.max(0, Number(i.value) || 0) } });
+    };
     var sizes = function () {
+      st.sp = st.sp.filter(function (x) { return st.sizes.indexOf(x.size) > -1 });
+      setTimeout(sizePrices, 0);
       var all = SIZES.concat(st.sizes.filter(function (s) { return SIZES.indexOf(s) < 0 }));
       $('szs').innerHTML = all.map(function (s) { return '<button type="button" class="chip' + (st.sizes.indexOf(s) > -1 ? ' on' : '') + '" data-s="' + esc(s) + '">' + esc(s) + '</button>' }).join('');
       $('szs').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { var s = b.dataset.s, i = st.sizes.indexOf(s); i > -1 ? st.sizes.splice(i, 1) : st.sizes.push(s); st.sizes = normSizes(st.sizes); sizes() } });
@@ -283,7 +292,7 @@
       if (mrp < price) { $('fe').textContent = 'The original price should not be lower than the selling price.'; return }
       if (!st.images.length && !confirm('This product has no photos yet. Save anyway?')) return;
       var attrs = {}; S.fields.forEach(function (f) { var el = $('cf_' + f.key); if (!el) return; var v = f.type === 'boolean' ? el.checked : f.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value.trim(); if (v !== '' && v !== false) attrs[f.key] = v });
-      var body = { slug: ($('f_slug').value.trim() || slugify(name)), name: name, category: cat, categoryLabel: label, price: price, mrp: mrp, stock: stockTotal(), variants: stockVariants(), active: $('f_active').checked, images: st.images, colours: st.colours.filter(function (c) { return c.name.trim() }).map(function (c) { return { name: c.name.trim(), hex: c.hex } }), sizes: st.sizes, description: $('f_desc').value.trim(), attrs: attrs };
+      var body = { slug: ($('f_slug').value.trim() || slugify(name)), name: name, category: cat, categoryLabel: label, price: price, mrp: mrp, stock: stockTotal(), variants: stockVariants(), sizePrices: st.sp.filter(function (x) { return x.price > 0 }).map(function (x) { return { size: x.size, price: x.price, mrp: x.mrp || 0 } }), active: $('f_active').checked, images: st.images, colours: st.colours.filter(function (c) { return c.name.trim() }).map(function (c) { return { name: c.name.trim(), hex: c.hex } }), sizes: st.sizes, description: $('f_desc').value.trim(), attrs: attrs };
       var b = $('f_save'); b.disabled = true; b.textContent = 'Saving...';
       (isNew ? api('/products', 'POST', body) : api('/products/' + p.slug, 'PUT', body)).then(function () { $('md').innerHTML = ''; return load().then(function () { draw(); toast('Saved. The site updates within 30 seconds.') }) }).catch(function (er) { b.disabled = false; b.textContent = 'Save product'; $('fe').textContent = er.message });
     };

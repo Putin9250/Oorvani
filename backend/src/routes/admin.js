@@ -25,7 +25,7 @@ r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 
 r.use(requireAdmin);
 r.get("/ping", (_q, res) => res.json({ ok: true }));
 
-const FIELDS = ["slug", "name", "category", "categoryLabel", "price", "mrp", "images", "colours", "sizes", "stock", "variants", "active", "description", "attrs"];
+const FIELDS = ["slug", "name", "category", "categoryLabel", "price", "mrp", "images", "colours", "sizes", "sizePrices", "stock", "variants", "active", "description", "attrs"];
 const pick = (b) => Object.fromEntries(FIELDS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
 
 r.get("/products", async (_q, res, n) => { try { res.json({ items: await Product.find({ slug: { $type: "string", $ne: "" } }).sort({ createdAt: 1 }).lean() }); } catch (e) { n(e); } });

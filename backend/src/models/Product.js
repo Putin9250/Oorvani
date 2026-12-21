@@ -12,6 +12,7 @@ const ProductSchema = new mongoose.Schema(
     colours: { type: [{ name: String, hex: String }], default: [] },
     sizes: { type: [String], default: [] },
     // Pieces per colour + size combination. When present, `stock` is their total (kept for lists and schema.org).
+    sizePrices: { type: [new mongoose.Schema({ size: String, price: { type: Number, min: 1 }, mrp: { type: Number, min: 0, default: 0 } }, { _id: false })], default: [] },
     variants: { type: [new mongoose.Schema({ color: { type: String, default: "" }, size: { type: String, default: "" }, stock: { type: Number, default: 0, min: 0 } }, { _id: false })], default: [] },
     stock: { type: Number, default: 50, min: 0 },
     description: { type: String, default: "" },
