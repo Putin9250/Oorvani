@@ -11,6 +11,7 @@ async function api(p) {
 }
 export const getPosts = async () => (await api("/api/posts"))?.items || [];
 export const getPost = (slug) => api("/api/posts/" + encodeURIComponent(slug));
+export const getProduct = (slug) => api("/api/products/" + encodeURIComponent(slug));
 export const getSettings = async () => (await api("/api/settings")) || {};
 export async function getSeoMap() {
   const items = (await api("/api/seo"))?.items || [];

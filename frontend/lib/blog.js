@@ -1,5 +1,5 @@
 import { getPage, SITE_URL } from "./content";
-import { getPosts } from "./cms";
+import { getPosts, getProduct } from "./cms";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const abs = (u) => (/^https?:/.test(u) ? u : SITE_URL + (u.startsWith("/") ? u : "/" + u));
@@ -38,6 +38,9 @@ export async function buildPostPage(p) {
   const all = (await getPosts()).filter((x) => x.slug !== p.slug);
   const picked = (p.related || []).map((sl) => all.find((x) => x.slug === sl)).filter(Boolean);
   const more = (picked.length ? picked : all).slice(0, 3);
+  const prods = (await Promise.all((p.products || []).map((sl) => getProduct(sl)))).filter((x) => x && x.slug && x.active !== false);
+  const inr = (n) => "\u20B9" + Number(n).toLocaleString("en-IN");
+  const card = (x) => `<article class="product"><a class="thumb" href="/product/${esc(x.slug)}" aria-label="${esc(x.name)}"><img class="img-main" src="${esc(imgSrc((x.images || [])[0] || ""))}" alt="${esc(x.name)}" loading="lazy" decoding="async">${(x.images || [])[1] ? `<img class="img-alt" src="${esc(imgSrc(x.images[1]))}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : ""}</a><h3 title="${esc(x.name)}"><a href="/product/${esc(x.slug)}">${esc(x.name)}</a></h3><p class="price"><span class="now">${inr(x.price)}</span>${x.mrp > x.price ? ` <s>${inr(x.mrp)}</s> <span class="off">${Math.round((1 - x.price / x.mrp) * 100)}% off</span>` : ""}</p></article>`;
   const { html: body, toc } = withToc(p.content || "");
   const faqs = (p.faqs || []).filter((f) => f.q && f.a);
   const takeaways = (p.takeaways || []).filter(Boolean);
@@ -53,6 +56,7 @@ export async function buildPostPage(p) {
     ${takeaways.length ? `<div class="wrap narrow"><aside class="post-box"><h2>Key takeaways</h2><ul>${takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></aside></div>` : ""}
     ${toc.length > 2 ? `<div class="wrap narrow"><nav class="post-toc" aria-label="In this story"><strong>In this story</strong><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join("")}</ol></nav></div>` : ""}
     <div class="wrap narrow prose">${body}</div>
+    ${prods.length ? `<div class="wrap shop-story"><header class="sec-top"><div><p class="eyebrow">Shop this story</p><h2>Pieces we picked for you</h2></div></header><div class="product-grid">${prods.map(card).join("")}</div></div>` : ""}
     ${faqs.length ? `<div class="wrap narrow"><section class="post-faq"><h2>Frequently asked questions</h2>${faqs.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</section></div>` : ""}
     ${more.length ? `<div class="wrap narrow more"><h3>${picked.length ? "Keep reading" : "More stories"}</h3><div class="more-grid">${more.map((x) => `<a class="more-link" href="/blog/${esc(x.slug)}"><small>${esc(x.category)}</small><strong>${esc(x.title)}</strong></a>`).join("")}</div></div>` : ""}
   </article>`;

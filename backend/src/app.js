@@ -15,7 +15,6 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigins, allowedHeaders: ["Content-Type", "Authorization", "x-admin-key"] }));
   app.use("/api/admin/products/import", express.json({ limit: "3mb" }));
-  app.use("/api/admin/media", express.json({ limit: "4mb" })); // photo uploads (base64)
   app.use(express.json({ limit: "100kb" }));
   app.use("/api", rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 

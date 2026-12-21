@@ -162,21 +162,9 @@
     });
     return list.sort(function (x, y) { return x.last < y.last ? 1 : -1 });
   }
-  function shrink(file) {
-    return new Promise(function (res, rej) {
-      var r = new FileReader(); r.onerror = function () { rej(new Error('Could not read that file.')) };
-      r.onload = function () {
-        if (/gif$/.test(file.type)) return res(r.result);
-        var im = new Image(); im.onerror = function () { rej(new Error('That file is not a valid image.')) };
-        im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.85)) };
-        im.src = r.result;
-      };
-      r.readAsDataURL(file);
-    });
-  }
-  /* Photos are shrunk in the browser, then the backend sends them to Cloudinary (MongoDB only stores the link). Resolves to image URLs. */
-  function upload(files) { return Promise.all([].slice.call(files).map(function (f) { return shrink(f).then(function (d) { return api('/media', 'POST', { name: f.name, dataUrl: d }) }).then(function (j) { return j.url }) })) }
-  var canUpload = function () { return true };
+  /* Photos are hosted on Cloudinary: the admin only accepts their links (or a path inside this site). */
+  var okImg = function (u) { return /^https:\/\/res\.cloudinary\.com\/[^\s]+$/i.test(u) || /^\/[^\s/][^\s]*$/.test(u) };
+  var IMG_MSG = 'Photos must come from Cloudinary: paste the full image link that starts with https://res.cloudinary.com/';
   var ago = function (d) { var s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) };
   function gPreview(p) {
     var host = (location.hostname === 'localhost' ? 'oorvani.com' : location.hostname);
@@ -217,7 +205,7 @@
     var cc = p.category || 'kurtas';
     var st = { images: (p.images || []).slice(), sizes: (p.sizes || []).slice(), colours: (p.colours || []).map(function (c) { return { name: c.name, hex: hex7(c.hex) } }) };
     $('md').innerHTML = '<div class="modal"><div class="wide"><div class="head"><h2>' + (isNew ? 'Add a product' : 'Edit product') + '</h2><button class="btn alt sm" id="x" type="button">Close</button></div><form id="pf" class="pform">' +
-      '<section><h3><b>1</b> Photos</h3><p class="hint">The first photo is the main one shown in the shop.</p><div class="ph" id="ph"></div><div class="row"><label class="btn alt" for="f_up">+ Add photos</label><input type="file" id="f_up" accept="image/*" multiple hidden><button type="button" class="lnk" id="f_url">or add from a link</button><span class="hint" id="f_us"></span></div></section>' +
+      '<section><h3><b>1</b> Photos</h3><p class="hint">The first photo is the main one shown in the shop.</p><div class="ph" id="ph"></div><div class="row"><input type="text" id="f_url_in" style="flex:1" placeholder="Paste a Cloudinary image link (https://res.cloudinary.com/...)"><button type="button" class="btn alt" id="f_url">+ Add photo</button></div><p class="hint">Upload photos in your Cloudinary account, then paste each link here.</p></section>' +
       '<section><h3><b>2</b> Name and price</h3><div class="grid"><div class="full"><label>Product name</label><input type="text" id="f_name" required value="' + esc(p.name) + '" placeholder="e.g. Noor Ivory Bloom Kurta"></div>' +
       '<div><label>Collection</label><select id="f_cat">' + Object.keys(C).map(function (k) { return '<option value="' + esc(k) + '"' + (k === cc ? ' selected' : '') + '>' + esc(C[k]) + '</option>' }).join('') + '<option value="__new">+ New collection...</option></select></div>' +
       '<div id="nc" hidden><label>New collection name</label><input type="text" id="f_ncl" placeholder="e.g. Lehengas"></div>' +
@@ -252,12 +240,8 @@
     $('addc').onclick = function () { st.colours.push({ name: '', hex: '#432F81' }); colours(); var n = $('cls').querySelectorAll('[data-cn]'); n[n.length - 1].focus() };
     $('f_szb').onclick = function () { var v = $('f_sz').value.trim().toUpperCase(); if (v && st.sizes.indexOf(v) < 0) st.sizes.push(v); $('f_sz').value = ''; sizes() };
     $('f_sz').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f_szb').click() } };
-    $('f_url').onclick = function () { var u = prompt('Paste the image link (https://...)'); if (u && u.trim()) { st.images.push(u.trim()); photos() } };
-    $('f_up').onchange = function () {
-      var files = this.files; if (!files.length) return; $('f_us').textContent = 'Uploading ' + files.length + ' photo(s)...';
-      upload(files).then(function (urls) { st.images = st.images.concat(urls); photos(); $('f_us').textContent = '' }).catch(function (e) { $('f_us').textContent = ''; $('fe').textContent = e.message });
-      this.value = '';
-    };
+    function addImg() { var u = $('f_url_in').value.trim(); if (!u) return; if (!okImg(u)) { $('fe').textContent = IMG_MSG; return } $('fe').textContent = ''; if (st.images.indexOf(u) < 0) st.images.push(u); $('f_url_in').value = ''; photos() }
+    $('f_url').onclick = addImg; $('f_url_in').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); addImg() } };
     var disc = function () { var pr = Number($('f_price').value), m = Number($('f_mrp').value); $('disc').textContent = m > pr && pr > 0 ? 'Customers will see ' + Math.round((m - pr) / m * 100) + '% off.' : '' }; disc();
     $('f_price').oninput = $('f_mrp').oninput = disc;
     $('pf').onsubmit = function (e) {
@@ -359,6 +343,7 @@
         if (!Object.keys(o).some(function (k) { return o[k] !== '' && o[k] != null })) return;
         var p = rowToProduct(o), why = [];
         if (!p.name) why.push('name'); if (!p.category) why.push('category'); if (!(p.price > 0)) why.push('price'); if (!(p.mrp > 0)) why.push('mrp');
+        if ((p.images || []).some(function (u) { return !okImg(u) })) why.push('images (Cloudinary links only)');
         if (p.mrp > 0 && p.price > 0 && p.mrp < p.price) why.push('mrp is lower than price');
         if (why.length) bad.push({ row: i + 2, name: p.name || p.slug || '(empty)', why: why.join(', ') }); else ok.push(p);
       });
@@ -366,7 +351,7 @@
       var fresh = ok.filter(function (p) { return !exist[p.slug] }).length;
       $('im_pv').innerHTML = '<p style="margin:12px 0"><b>' + rows.length + '</b> row(s) read: <span class="pill ok">' + fresh + ' new</span> <span class="pill sch">' + (ok.length - fresh) + ' update</span> ' + (bad.length ? '<span class="pill off">' + bad.length + ' need fixing</span>' : '') + '</p>' +
         (ok.length ? '<table><thead><tr><th>Slug</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody>' + ok.slice(0, 8).map(function (p) { return '<tr><td>' + esc(p.slug) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.categoryLabel) + '</td><td>' + inr(p.price) + '</td><td>' + (p.stock == null ? '-' : p.stock) + '</td><td>' + (exist[p.slug] ? 'update' : 'new') + '</td></tr>' }).join('') + (ok.length > 8 ? '<tr><td colspan="6" class="muted">and ' + (ok.length - 8) + ' more</td></tr>' : '') + '</tbody></table>' : '') +
-        (bad.length ? '<p class="err" style="margin-top:10px">These rows will be skipped. Fix them in the sheet and upload again:<br>' + bad.slice(0, 12).map(function (b) { return 'Row ' + b.row + ' (' + esc(b.name) + '): missing ' + esc(b.why) }).join('<br>') + (bad.length > 12 ? '<br>and ' + (bad.length - 12) + ' more' : '') + '</p>' : '') +
+        (bad.length ? '<p class="err" style="margin-top:10px">These rows will be skipped. Fix them in the sheet and upload again:<br>' + bad.slice(0, 12).map(function (b) { return 'Row ' + b.row + ' (' + esc(b.name) + '): fix ' + esc(b.why) }).join('<br>') + (bad.length > 12 ? '<br>and ' + (bad.length - 12) + ' more' : '') + '</p>' : '') +
         (ok.length ? '<button class="btn" id="im_go" style="margin-top:12px">Import ' + ok.length + ' product(s)</button>' : '');
       if (ok.length) $('im_go').onclick = function () {
         this.disabled = true; this.textContent = 'Importing...';
@@ -416,9 +401,13 @@
 
   /* ---------- blog ---------- */
   function postState(p) { return p.status !== 'published' ? ['Draft', 'off'] : new Date(p.publishedAt) > new Date() ? ['Scheduled', 'sch'] : ['Published', 'ok'] }
+  function sampleBanner() {
+    var n = (S.site.samplePosts || []).filter(function (x) { return !S.posts.some(function (p) { return '/blog/' + p.slug === x.path }) }).length;
+    return n ? '<div class="acard" style="margin-bottom:12px"><b>' + n + ' sample stories are still outside the admin.</b> <span class="muted">Copy them here to edit the text, photo, products, FAQs and SEO. Your own posts are never changed.</span><div style="margin-top:8px"><button class="btn" id="imps">Import the ' + n + ' sample stories</button></div></div>' : '';
+  }
   function postsView() {
     var m = $('m');
-    m.innerHTML = '<div class="head"><div><h2>Blog (' + S.posts.length + ')</h2><p class="muted">Posts written here appear on /blog and at their own address. Sample posts that shipped with the site are listed under SEO &amp; metadata.</p></div><div class="row"><input type="text" id="bq" placeholder="Search posts" style="width:220px" value="' + esc(S.bq || '') + '"><button class="btn" id="nb">+ New post</button></div></div><div class="seg" id="bfl" style="margin-bottom:12px">' + [['', 'All'], ['published', 'Published'], ['scheduled', 'Scheduled'], ['draft', 'Drafts']].map(function (x) { var n = S.posts.filter(function (p) { return !x[0] || postState(p)[0].toLowerCase() === x[0] }).length; return '<button data-f="' + x[0] + '" class="' + ((S.bf || '') === x[0] ? 'on' : '') + '">' + x[1] + ' (' + n + ')</button>' }).join('') + '</div><div class="acard"><table><thead><tr><th></th><th>Title</th><th>Category</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody id="bb"></tbody></table></div>';
+    m.innerHTML = '<div class="head"><div><h2>Blog (' + S.posts.length + ')</h2><p class="muted">Posts written here appear on /blog and at their own address. Sample posts that shipped with the site are listed under SEO &amp; metadata.</p></div><div class="row"><input type="text" id="bq" placeholder="Search posts" style="width:220px" value="' + esc(S.bq || '') + '"><button class="btn" id="nb">+ New post</button></div></div>'+ sampleBanner() +'<div class="seg" id="bfl" style="margin-bottom:12px">' + [['', 'All'], ['published', 'Published'], ['scheduled', 'Scheduled'], ['draft', 'Drafts']].map(function (x) { var n = S.posts.filter(function (p) { return !x[0] || postState(p)[0].toLowerCase() === x[0] }).length; return '<button data-f="' + x[0] + '" class="' + ((S.bf || '') === x[0] ? 'on' : '') + '">' + x[1] + ' (' + n + ')</button>' }).join('') + '</div><div class="acard"><table><thead><tr><th></th><th>Title</th><th>Category</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody id="bb"></tbody></table></div>';
     function rows() {
       var q = (S.bq || '').toLowerCase();
       $('bb').innerHTML = S.posts.filter(function (p) { return (!q || (p.title + ' ' + p.category + ' ' + (p.tags || []).join(' ')).toLowerCase().indexOf(q) > -1) && (!S.bf || postState(p)[0].toLowerCase() === S.bf) }).map(function (p) {
@@ -428,6 +417,7 @@
       $('bb').querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { postForm(b.dataset.e) } });
       $('bb').querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (!confirm('Delete this post permanently?')) return; api('/posts/' + b.dataset.d, 'DELETE').then(function () { S.posts = S.posts.filter(function (p) { return p.slug !== b.dataset.d }); postsView(); toast('Deleted') }).catch(fail) } });
     }
+    if ($('imps')) $('imps').onclick = function () { this.disabled = true; api('/posts/seed-samples', 'POST', {}).then(function (r) { return load().then(function () { postsView(); toast('Imported ' + r.added + ' stories') }) }).catch(fail) };
     $('bfl').querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { S.bf = b.dataset.f; postsView() } });
     rows(); $('bq').oninput = function () { S.bq = this.value; rows() }; $('nb').onclick = function () { postForm(null) };
   }
@@ -438,7 +428,7 @@
     (slug ? api('/posts/' + slug) : Promise.resolve(fresh)).then(function (p) { renderPost(p, !slug, tab || 'content') }).catch(fail);
   }
   function renderPost(p, isNew, tab) {
-    var mode = p.status !== 'published' ? 'draft' : new Date(p.publishedAt) > new Date() ? 'schedule' : 'now', kt = (p.takeaways || []).slice(), fq = (p.faqs || []).map(function (f) { return { q: f.q, a: f.a } }), rel = (p.related || []).slice();
+    var mode = p.status !== 'published' ? 'draft' : new Date(p.publishedAt) > new Date() ? 'schedule' : 'now', kt = (p.takeaways || []).slice(), fq = (p.faqs || []).map(function (f) { return { q: f.q, a: f.a } }), rel = (p.related || []).slice(), prd = (p.products || []).slice();
     var s = p.seo || {}, local = function (d) { if (!d) return ''; var x = new Date(d); return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16) };
     $('md').innerHTML = '<div class="modal"><div class="wide"><div class="head"><h2>' + (isNew ? 'New blog post' : 'Edit blog post') + '</h2><div class="row"><div class="seg"><button type="button" data-pt="content">Content</button><button type="button" data-pt="seo">SEO &amp; sharing</button></div><button class="btn alt sm" id="x">Close</button></div></div><form id="bf">' +
       '<div id="pt_content"><div class="grid"><div class="full"><label>Title</label><input type="text" id="p_t" required value="' + esc(p.title) + '" placeholder="How to style a kurta for work"></div>' +
@@ -451,10 +441,11 @@
       '<div class="full"><label>Tags <span class="hint">comma separated</span></label><input type="text" id="p_tg" value="' + esc((p.tags || []).join(', ')) + '"></div>' +
       '<div class="full"><label>Short excerpt <span class="hint">shown on the blog page and used as the default description</span></label><textarea id="p_ex" style="min-height:64px">' + esc(p.excerpt) + '</textarea></div>' +
       '<div class="full"><label>Key takeaways <span class="hint">2 to 4 short bullet points shown in a box above the story</span></label><div id="p_kt"></div><button type="button" class="btn alt sm" id="p_kta">+ Add point</button></div>' +
-      '<div class="full"><label>Cover image URL</label><div class="row"><input type="text" id="p_im" style="flex:1" value="' + esc(p.image) + '" placeholder="https://... or /Prouct Image/photo.jpg"><input type="file" id="p_up" accept="image/*"' + (canUpload() ? '' : ' disabled title="Needs Cloudinary keys in backend/.env"') + '></div><div class="thumbs" id="p_th"></div></div>' +
+      '<div class="full"><label>Cover image link <span class="hint">from Cloudinary</span></label><div class="row"><input type="text" id="p_im" style="flex:1" value="' + esc(p.image) + '" placeholder="https://res.cloudinary.com/..."></div><div class="thumbs" id="p_th"></div></div>' +
       '<div class="full"><label>Cover image alt text</label><input type="text" id="p_ia" value="' + esc(p.imageAlt) + '" placeholder="Describe the picture for screen readers and search"></div>' +
       '<div class="full"><label>Story <span class="hint" id="p_wc"></span> <button type="button" class="btn alt sm" id="p_tpl" style="margin-left:8px">Start from outline</button></label><div class="tb">' + TB.map(function (t) { return '<button type="button" data-c="' + t[0] + '" title="' + t[1] + '">' + t[2] + '</button>' }).join('') + '</div><div id="p_ed" class="ed prose" contenteditable="true">' + (p.content || '<p></p>') + '</div><textarea id="p_src" class="src" hidden></textarea></div>' +
       '<div class="full"><label>FAQs <span class="hint">3 to 6 real questions readers ask. Shown under the story and added as FAQ schema for search and AI answers</span></label><div id="p_fq"></div><button type="button" class="btn alt sm" id="p_fqa">+ Add question</button></div>' +
+      '<div class="full"><label>Shop this story <span class="hint">products shown under the story (up to 8). <b id="p_pc"></b></span></label><input type="text" id="p_pq" placeholder="Search products to add" style="margin-bottom:8px"><div id="p_pl" class="plist2"></div></div>' +
       '<div class="full"><label>Keep reading <span class="hint">pick up to 3 related stories (empty = latest stories)</span></label><div id="p_rl" class="row" style="flex-wrap:wrap"></div></div>' +
       '<div class="full"><div id="p_ck" class="acard" style="margin:0"></div></div></div></div>' +
       '<div id="pt_seo" hidden><div class="grid"><div class="full"><div id="p_gp"></div></div>' +
@@ -469,6 +460,14 @@
     function listKt() { $('p_kt').innerHTML = kt.map(function (t, i) { return '<div class="row" style="margin-bottom:6px"><input type="text" style="flex:1" data-k="' + i + '" value="' + esc(t) + '" placeholder="One clear takeaway"><button type="button" class="btn alt sm" data-kx="' + i + '">Remove</button></div>' }).join(''); $('p_kt').querySelectorAll('[data-k]').forEach(function (e) { e.oninput = function () { kt[+e.dataset.k] = e.value; check() } }); $('p_kt').querySelectorAll('[data-kx]').forEach(function (b) { b.onclick = function () { kt.splice(+b.dataset.kx, 1); listKt(); check() } }) }
     function listFq() { $('p_fq').innerHTML = fq.map(function (f, i) { return '<div style="border:1px solid #e4dccd;border-radius:10px;padding:10px;margin-bottom:8px"><input type="text" data-q="' + i + '" value="' + esc(f.q) + '" placeholder="Question, e.g. How do I wash a silk kurta?"><textarea data-a="' + i + '" style="min-height:60px;margin-top:6px" placeholder="Answer in 1 to 3 plain sentences">' + esc(f.a) + '</textarea><button type="button" class="btn alt sm" data-fx="' + i + '" style="margin-top:6px">Remove</button></div>' }).join(''); $('p_fq').querySelectorAll('[data-q]').forEach(function (e) { e.oninput = function () { fq[+e.dataset.q].q = e.value; check() } }); $('p_fq').querySelectorAll('[data-a]').forEach(function (e) { e.oninput = function () { fq[+e.dataset.a].a = e.value; check() } }); $('p_fq').querySelectorAll('[data-fx]').forEach(function (b) { b.onclick = function () { fq.splice(+b.dataset.fx, 1); listFq(); check() } }) }
     function listRl() { var o = S.posts.filter(function (x) { return x.slug !== p.slug }); $('p_rl').innerHTML = o.length ? o.map(function (x) { return '<label class="row" style="margin-right:14px"><input type="checkbox" data-r="' + esc(x.slug) + '"' + (rel.indexOf(x.slug) > -1 ? ' checked' : '') + '> ' + esc(x.title) + '</label>' }).join('') : '<span class="muted">Publish more stories to link them here.</span>'; $('p_rl').querySelectorAll('[data-r]').forEach(function (e) { e.onchange = function () { rel = rel.filter(function (x) { return x !== e.dataset.r }); if (e.checked) { if (rel.length >= 3) { e.checked = false; toast('Pick up to 3'); return } rel.push(e.dataset.r) } } }) }
+    function listPr() {
+      var q = ($('p_pq').value || '').toLowerCase(), all = S.products.filter(function (x) { return prd.indexOf(x.slug) > -1 || !q || (x.name + ' ' + x.categoryLabel).toLowerCase().indexOf(q) > -1 });
+      all.sort(function (a, b) { return (prd.indexOf(b.slug) > -1) - (prd.indexOf(a.slug) > -1) });
+      $('p_pc').textContent = prd.length + ' selected';
+      $('p_pl').innerHTML = all.slice(0, 40).map(function (x) { return '<label class="prow"><input type="checkbox" data-pr="' + esc(x.slug) + '"' + (prd.indexOf(x.slug) > -1 ? ' checked' : '') + '><img src="' + esc(imgSrc((x.images || [])[0])) + '" alt=""><span>' + esc(x.name) + '<small class="muted"> ' + inr(x.price) + '</small></span></label>' }).join('') || '<span class="muted">No products match.</span>';
+      $('p_pl').querySelectorAll('[data-pr]').forEach(function (e) { e.onchange = function () { prd = prd.filter(function (z) { return z !== e.dataset.pr }); if (e.checked) { if (prd.length >= 8) { e.checked = false; toast('Pick up to 8'); return } prd.push(e.dataset.pr) } listPr() } });
+    }
+    $('p_pq').oninput = listPr;
     $('p_kta').onclick = function () { if (kt.length < 6) { kt.push(''); listKt() } }; $('p_fqa').onclick = function () { if (fq.length < 10) { fq.push({ q: '', a: '' }); listFq() } };
     $('p_st').onchange = function () { $('p_dw').hidden = this.value !== 'schedule'; check() };
     function check() {
@@ -479,7 +478,7 @@
     }
     $('p_tpl').onclick = function () { if (srcOn) return; if (ed.textContent.trim() && !confirm('Replace what you have written with an empty outline?')) return; ed.innerHTML = '<p>Open with two or three sentences that answer what the reader came for.</p><h2>What to know first</h2><p></p><h2>How to choose</h2><p></p><h2>Styling ideas</h2><p></p><h2>Fabric and care</h2><p></p><h2>Final thoughts</h2><p></p>'; check() };
     ['p_t', 'p_ex', 'p_im', 'p_ia', 's_d'].forEach(function (id) { $(id).addEventListener('input', check) }); ed.addEventListener('input', check); $('p_src').addEventListener('input', check);
-    listKt(); listFq(); listRl();
+    listKt(); listFq(); listRl(); listPr();
     var showTab = function (t) { $('pt_content').hidden = t !== 'content'; $('pt_seo').hidden = t !== 'seo'; $('md').querySelectorAll('[data-pt]').forEach(function (b) { b.classList.toggle('on', b.dataset.pt === t) }); if (t === 'seo') prev() };
     $('md').querySelectorAll('[data-pt]').forEach(function (b) { b.onclick = function () { showTab(b.dataset.pt) } });
     function prev() {
@@ -492,7 +491,6 @@
     var thumbs = function () { var u = $('p_im').value.trim(); $('p_th').innerHTML = u ? '<img src="' + esc(imgSrc(u)) + '" alt="">' : '' }; thumbs(); $('p_im').oninput = thumbs;
     $('p_s').oninput = function () { $('p_su').textContent = this.value };
     if (isNew) $('p_t').oninput = function () { $('p_s').value = slugify(this.value); $('p_su').textContent = $('p_s').value };
-    $('p_up').onchange = function () { if (!this.files.length) return; toast('Uploading...'); upload(this.files).then(function (u) { $('p_im').value = u[0]; thumbs(); toast('Uploaded') }).catch(function (e) { toast(e.message) }) };
     function html() { return srcOn ? $('p_src').value : ed.innerHTML }
     $('md').querySelectorAll('[data-c]').forEach(function (b) {
       b.onmousedown = function (e) { e.preventDefault() };
@@ -514,11 +512,12 @@
     $('bf').onsubmit = function (e) {
       e.preventDefault();
       var body = {
-        title: $('p_t').value.trim(), slug: $('p_s').value.trim(), status: $('p_st').value === 'draft' ? 'draft' : 'published', takeaways: kt.filter(Boolean), faqs: fq, related: rel, featured: $('p_f').checked, category: $('p_c').value, author: $('p_a').value, tags: $('p_tg').value, excerpt: $('p_ex').value, image: $('p_im').value.trim(), imageAlt: $('p_ia').value, content: html(),
+        title: $('p_t').value.trim(), slug: $('p_s').value.trim(), status: $('p_st').value === 'draft' ? 'draft' : 'published', takeaways: kt.filter(Boolean), faqs: fq, related: rel, products: prd, featured: $('p_f').checked, category: $('p_c').value, author: $('p_a').value, tags: $('p_tg').value, excerpt: $('p_ex').value, image: $('p_im').value.trim(), imageAlt: $('p_ia').value, content: html(),
         publishedAt: pubAt(),
         seo: { title: $('s_t').value, description: $('s_d').value, canonical: $('s_c').value, ogTitle: $('s_ot').value, ogImage: $('s_oi').value, ogDescription: $('s_od').value, noindex: $('s_n').checked }
       };
       if (!body.title) { $('fe').textContent = 'Please enter a title.'; return }
+      if (body.image && body.image !== p.image && !okImg(body.image)) { $('fe').textContent = IMG_MSG; return }
       if ($('p_st').value === 'schedule' && !$('p_dt').value) { $('fe').textContent = 'Pick the date and time this story should go live.'; return }
       (isNew ? api('/posts', 'POST', body) : api('/posts/' + p.slug, 'PUT', body)).then(function () { $('md').innerHTML = ''; return load().then(function () { postsView(); toast(body.status !== 'published' ? 'Saved as draft' : new Date(body.publishedAt) > new Date() ? 'Scheduled for ' + new Date(body.publishedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Saved. Live on the site within 30 seconds.') }) }).catch(function (er) { $('fe').textContent = er.message });
     };
