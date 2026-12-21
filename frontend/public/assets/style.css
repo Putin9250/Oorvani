@@ -803,3 +803,15 @@ body.lb-open{overflow:hidden}
 .lb-prev{left:max(10px,2vw)}.lb-next{right:max(10px,2vw)}
 .lb-nav:disabled{opacity:.3;cursor:default}
 @media(max-width:600px){.lb-nav{width:42px;height:42px;font-size:1.7rem;top:auto;bottom:18px;translate:0 0}.lb-prev{left:calc(50% - 56px)}.lb-next{right:calc(50% - 56px)}.lb-hint{display:none}}
+
+/* Blog post extras: key takeaways, contents list, FAQ */
+.post-box{background:#F4EFE6;border-left:4px solid #432F81;border-radius:10px;padding:16px 20px;margin:18px 0}
+.post-box h2{font-size:1rem;margin:0 0 8px;color:#432F81}
+.post-box ul{margin:0;padding-left:18px}.post-box li{margin:4px 0}
+.post-toc{border:1px solid rgba(81,69,54,.2);border-radius:10px;padding:14px 20px;margin:18px 0}
+.post-toc ol{margin:8px 0 0;padding-left:20px}.post-toc li{margin:3px 0}.post-toc a{color:#432F81}
+.post-faq{margin:32px 0}.post-faq h2{margin-bottom:12px}
+.post-faq details{border-bottom:1px solid rgba(81,69,54,.2);padding:12px 0}
+.post-faq summary{cursor:pointer;font-weight:700;list-style:none}.post-faq summary::-webkit-details-marker{display:none}
+.post-faq summary:after{content:"+";float:right;color:#432F81}.post-faq details[open] summary:after{content:"\2212"}
+.post-faq p{margin:8px 0 0}

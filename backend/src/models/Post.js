@@ -13,6 +13,9 @@ const PostSchema = new mongoose.Schema(
     tags: { type: [String], default: [] },
     status: { type: String, enum: ["draft", "published"], default: "draft", index: true },
     publishedAt: { type: Date, default: null }, // a future date means "scheduled"
+    takeaways: { type: [String], default: [] }, // "Key takeaways" box shown above the story
+    faqs: { type: [new mongoose.Schema({ q: String, a: String }, { _id: false })], default: [] }, // FAQ section + FAQPage schema
+    related: { type: [String], default: [] }, // slugs of posts to show as "Keep reading"
     featured: { type: Boolean, default: false },
     seo: {
       title: { type: String, default: "" },

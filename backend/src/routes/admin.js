@@ -6,6 +6,7 @@ import { Post } from "../models/Post.js";
 import { SeoEntry } from "../models/SeoEntry.js";
 import { Setting } from "../models/Setting.js";
 import { Media } from "../models/Media.js";
+import { cloudinaryReady, uploadImage } from "../lib/cloudinary.js";
 import { sanitizeHtml } from "../lib/sanitize.js";
 import rateLimit from "express-rate-limit";
 import { adminLogin, requireAdmin } from "../lib/auth.js";
@@ -108,6 +109,9 @@ function postBody(b) {
   for (const k of ["excerpt", "image", "imageAlt", "author", "category"]) if (b[k] !== undefined) out[k] = str(b[k], k === "excerpt" ? 600 : 300);
   if (b.content !== undefined) out.content = sanitizeHtml(b.content);
   if (b.tags !== undefined) out.tags = (Array.isArray(b.tags) ? b.tags : String(b.tags).split(",")).map((t) => str(t, 40)).filter(Boolean).slice(0, 20);
+  if (b.takeaways !== undefined) out.takeaways = (Array.isArray(b.takeaways) ? b.takeaways : []).map((t) => str(t, 300)).filter(Boolean).slice(0, 8);
+  if (b.faqs !== undefined) out.faqs = (Array.isArray(b.faqs) ? b.faqs : []).map((f) => ({ q: str(f?.q, 300), a: str(f?.a, 1500) })).filter((f) => f.q && f.a).slice(0, 20);
+  if (b.related !== undefined) out.related = (Array.isArray(b.related) ? b.related : []).map((x) => slugOf(x)).filter(Boolean).slice(0, 6);
   if (b.status !== undefined) out.status = b.status === "published" ? "published" : "draft";
   if (b.featured !== undefined) out.featured = !!b.featured;
   if (b.publishedAt !== undefined) out.publishedAt = b.publishedAt ? new Date(b.publishedAt) : null;
@@ -141,6 +145,7 @@ r.put("/posts/:slug", async (req, res, n) => {
     if (!cur) return res.status(404).json({ error: "Not found" });
     if ((b.status || cur.status) === "published" && !(b.publishedAt || cur.publishedAt)) b.publishedAt = new Date();
     cur.set(b);
+    if (cur.status === "published" && !cur.publishedAt) cur.publishedAt = new Date();
     await cur.save();
     res.json(cur);
   } catch (e) { n(e); }
@@ -170,15 +175,15 @@ r.put("/settings", async (req, res, n) => {
   } catch (e) { n(e); }
 });
 
-// ---- Image upload (the browser shrinks photos first; stored in MongoDB, served at /api/media/:id) ----
+// ---- Image upload: the browser shrinks the photo, the backend sends it to Cloudinary and returns its URL ----
 r.post("/media", async (req, res, n) => {
   try {
-    const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.dataUrl || ""));
-    if (!m) return res.status(400).json({ error: "Please choose a JPG, PNG, WebP or GIF image." });
-    const data = Buffer.from(m[2], "base64");
-    if (data.length > 2_500_000) return res.status(400).json({ error: "That image is too large (max 2.5 MB)." });
-    const doc = await Media.create({ name: str(req.body.name, 120) || "image", mime: m[1], size: data.length, data });
-    res.status(201).json({ id: doc._id, url: "/api/media/" + doc._id, size: doc.size });
+    if (!cloudinaryReady()) return res.status(503).json({ error: "Image upload needs Cloudinary. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET to backend/.env, then restart. You can still paste an image link." });
+    const d = String(req.body.dataUrl || "");
+    if (!/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d)) return res.status(400).json({ error: "Please choose a JPG, PNG, WebP or GIF image." });
+    if (d.length > 3_400_000) return res.status(400).json({ error: "That image is too large (max about 2.5 MB)." });
+    const up = await uploadImage(d);
+    res.status(201).json({ url: up.url, size: up.bytes });
   } catch (e) { n(e); }
 });
 r.get("/media", async (_q, res, n) => { try { res.json({ items: (await Media.find().select("-data").sort({ createdAt: -1 }).limit(200).lean()).map((x) => ({ ...x, url: "/api/media/" + x._id })) }); } catch (e) { n(e); } });

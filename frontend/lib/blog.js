@@ -19,11 +19,28 @@ export function postMetadata(p) {
 }
 
 /** Builds a blog post page by wrapping the post in the storefront header and footer (taken from a bundled post page). */
+const idOf = (t) => t.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+/** Adds ids to H2 headings and returns the table of contents. */
+function withToc(html) {
+  const toc = [], used = {};
+  const out = String(html).replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, (_m, _a, inner) => {
+    let id = idOf(inner) || "section"; used[id] = (used[id] || 0) + 1; if (used[id] > 1) id += "-" + used[id];
+    toc.push({ id, text: inner.replace(/<[^>]+>/g, "") });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html: out, toc };
+}
+
 export async function buildPostPage(p) {
   const tpl = getPage("blog__how-to-style-a-kurta");
   const b = tpl.body, a = b.indexOf("<!-- ================= START: Blog post");
   const e0 = b.indexOf("<!-- ================= END: Blog post"), e = b.indexOf("-->", e0) + 3;
-  const more = (await getPosts()).filter((x) => x.slug !== p.slug).slice(0, 3);
+  const all = (await getPosts()).filter((x) => x.slug !== p.slug);
+  const picked = (p.related || []).map((sl) => all.find((x) => x.slug === sl)).filter(Boolean);
+  const more = (picked.length ? picked : all).slice(0, 3);
+  const { html: body, toc } = withToc(p.content || "");
+  const faqs = (p.faqs || []).filter((f) => f.q && f.a);
+  const takeaways = (p.takeaways || []).filter(Boolean);
   const article = `<!-- Blog post: ${esc(p.slug)} -->
   <article class="page post" id="blog/${esc(p.slug)}">
     <div class="wrap narrow">
@@ -33,11 +50,16 @@ export async function buildPostPage(p) {
       <p class="updated">${esc(date(p.publishedAt || p.createdAt))} · ${mins(p.content)} min read${p.author ? " · " + esc(p.author) : ""}</p>
     </div>
     ${p.image ? `<div class="wrap narrow"><img class="post-cover" src="${esc(imgSrc(p.image))}" alt="${esc(p.imageAlt)}" decoding="async"></div>` : ""}
-    <div class="wrap narrow prose">${p.content}</div>
-    ${more.length ? `<div class="wrap narrow more"><h3>More stories</h3><div class="more-grid">${more.map((x) => `<a class="more-link" href="/blog/${esc(x.slug)}"><small>${esc(x.category)}</small><strong>${esc(x.title)}</strong></a>`).join("")}</div></div>` : ""}
+    ${takeaways.length ? `<div class="wrap narrow"><aside class="post-box"><h2>Key takeaways</h2><ul>${takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></aside></div>` : ""}
+    ${toc.length > 2 ? `<div class="wrap narrow"><nav class="post-toc" aria-label="In this story"><strong>In this story</strong><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join("")}</ol></nav></div>` : ""}
+    <div class="wrap narrow prose">${body}</div>
+    ${faqs.length ? `<div class="wrap narrow"><section class="post-faq"><h2>Frequently asked questions</h2>${faqs.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</section></div>` : ""}
+    ${more.length ? `<div class="wrap narrow more"><h3>${picked.length ? "Keep reading" : "More stories"}</h3><div class="more-grid">${more.map((x) => `<a class="more-link" href="/blog/${esc(x.slug)}"><small>${esc(x.category)}</small><strong>${esc(x.title)}</strong></a>`).join("")}</div></div>` : ""}
   </article>`;
   const ld = { "@context": "https://schema.org", "@type": "Article", headline: p.title, description: p.seo?.description || p.excerpt || undefined, image: p.image ? [abs(p.image)] : undefined, datePublished: p.publishedAt, dateModified: p.updatedAt, author: { "@type": "Person", name: p.author || "Oorvani" }, publisher: { "@type": "Organization", name: "Oorvani" }, mainEntityOfPage: SITE_URL + "/blog/" + p.slug };
-  return { route: "/blog/" + p.slug, title: p.title, description: p.excerpt, robots: "", jsonld: [JSON.stringify(ld)], body: b.slice(0, a) + article + b.slice(e) };
+  const jsonld = [JSON.stringify(ld)];
+  if (faqs.length) jsonld.push(JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }));
+  return { route: "/blog/" + p.slug, title: p.title, description: p.excerpt, robots: "", jsonld, body: b.slice(0, a) + article + b.slice(e) };
 }
 
 /** Adds published posts (newest first) to the blog index grid. */
