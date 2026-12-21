@@ -78,3 +78,10 @@ test("blog HTML is sanitised", () => {
   assert.ok(!/script|onclick|onerror|javascript:/i.test(out), out);
   assert.ok(out.includes('<h2>Hi</h2>') && out.includes('href="https://a.com"') && out.includes("a &lt; b"));
 });
+
+import { Order } from "../src/models/Order.js";
+test("an order with a full address passes model validation", () => {
+  const o = new Order({ orderId: "OV1", items: [{ slug: "a", name: "A", price: 10, mrp: 20, qty: 1 }], total: 10, payMethod: "cod", address: { name: "A", phone: "9876543210", email: "a@b.com", line1: "1 St", city: "Mumbai", state: "MH", pin: "400001", type: "Home" } });
+  assert.equal(o.validateSync(), undefined);
+  assert.equal(o.address.type, "Home");
+});

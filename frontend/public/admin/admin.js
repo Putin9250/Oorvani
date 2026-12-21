@@ -138,7 +138,7 @@
     window.__admKeys = true;
     document.addEventListener('keydown', function (e) {
       if (!S.key) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('pal') && ($('pal').innerHTML ? closePalette() : openPalette()) }
+      if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') { e.preventDefault(); $('pal') && ($('pal').innerHTML ? closePalette() : openPalette()) }
       else if (e.key === 'Escape') { if ($('pal') && $('pal').innerHTML) closePalette(); else if ($('md') && $('md').innerHTML) $('md').innerHTML = '' }
     });
   }
@@ -147,7 +147,7 @@
   function customers() {
     var m = {}, list = [];
     S.orders.forEach(function (o) {
-      var a = o.address || {}, k = (a.phone || a.email || o.orderId).toLowerCase();
+      var a = o.address || {}, k = String(a.phone || a.email || o.orderId || Math.random()).toLowerCase();
       if (!m[k]) { m[k] = { name: a.name, phone: a.phone, email: a.email, orders: 0, spent: 0, last: o.createdAt }; list.push(m[k]) }
       var c = m[k]; c.orders++; if (o.status !== 'cancelled') c.spent += o.total || 0; if (o.createdAt > c.last) c.last = o.createdAt; if (a.name) c.name = a.name; if (a.email) c.email = a.email;
     });
