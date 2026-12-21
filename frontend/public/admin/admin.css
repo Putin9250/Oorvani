@@ -154,3 +154,7 @@
 .adm .plist2{max-height:220px;overflow:auto;border:1px solid #e4dccd;border-radius:10px;padding:6px}
 .adm .prow{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:8px;cursor:pointer;font-weight:500}
 .adm .prow:hover{background:#f4efe6}.adm .prow img{width:34px;height:42px;object-fit:cover;border-radius:6px}
+
+.adm .stkw{overflow:auto}.adm .stkt{border-collapse:collapse;width:auto}.adm .stkt th,.adm .stkt td{padding:4px 6px;text-align:left;font-size:13px}
+.adm .stkt thead th{color:#8a7f6e;font-weight:700}.adm .stkt td input{width:76px;padding:6px 8px}
+.adm .stkt .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;border:1px solid #0002;vertical-align:-1px}

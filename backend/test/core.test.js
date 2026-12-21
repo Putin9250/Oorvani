@@ -94,3 +94,16 @@ test("placing an order needs a signed-in customer", async () => {
   assert.equal(r.status, 401);
 });
 
+
+test("Variant stock grid: even split, kept numbers, dropped combinations", async () => {
+  const { rebuildVariants, totalStock, withVariants } = await import("../src/lib/variants.js");
+  const cols = [{ name: "Ivory" }, { name: "Sage" }], sizes = ["M", "L"];
+  const split = rebuildVariants(cols, sizes, [], 10);
+  assert.equal(split.length, 4); assert.equal(totalStock(split), 10);
+  const kept = rebuildVariants(cols, sizes, [{ color: "Ivory", size: "M", stock: 3 }, { color: "Gone", size: "M", stock: 9 }], 0);
+  assert.deepEqual(kept.map((v) => v.stock), [3, 0, 0, 0]);
+  assert.deepEqual(rebuildVariants([], [], [], 7), [{ color: "", size: "", stock: 7 }]);
+  const set = withVariants({ colours: cols, variants: [{ color: "Sage", size: "L", stock: 5 }] }, { sizes, stock: 1 });
+  assert.equal(set.stock, 5);
+  assert.equal(withVariants({ active: false }, { stock: 4 }).variants, undefined);
+});

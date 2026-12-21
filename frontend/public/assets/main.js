@@ -169,6 +169,18 @@
   if(pdp){
     var P=BY[pdp.dataset.id],sel={color:'',size:''},qty=1;
     var msg=$('pdp-msg'),needs=function(){return (P.col.length&&!sel.color)?'colour':(P.sz.length&&!sel.size)?'size':''};
+    /* stock per colour + size: unavailable options are greyed out and cannot be chosen */
+    var V=P.v||[],stockEl=document.createElement('p');stockEl.className='pdp-stock';stockEl.id='pdp-stock';msg.parentNode.insertBefore(stockEl,msg);
+    var sum=function(c,z){var n=0;V.forEach(function(v){if((c==null||v[0]===c)&&(z==null||v[1]===z))n+=v[2]});return n};
+    var stockOf=function(){return V.length?sum(P.col.length?sel.color:'',P.sz.length?sel.size:''):99};
+    function refresh(){
+      if(!V.length)return;
+      document.querySelectorAll('[data-size]').forEach(function(b){var no=sum(sel.color||null,b.dataset.size)<1,gone=sum(null,b.dataset.size)<1;b.classList.toggle('sold',no);b.disabled=gone;b.setAttribute('aria-disabled',gone);if(no&&sel.size===b.dataset.size){sel.size='';$('sel-size').textContent='Select';b.classList.remove('on');b.setAttribute('aria-checked',false)}});
+      document.querySelectorAll('[data-color]').forEach(function(b){var no=sum(b.dataset.color,sel.size||null)<1,gone=sum(b.dataset.color,null)<1;b.classList.toggle('sold',no);b.disabled=gone;b.setAttribute('aria-disabled',gone);if(no&&sel.color===b.dataset.color){sel.color='';$('sel-color').textContent='Select';b.classList.remove('on');b.setAttribute('aria-checked',false)}});
+      var all=sum(null,null)<1;['add-bag','buy-now'].forEach(function(id){var e=$(id);if(e){e.disabled=all;if(all&&id==='add-bag')e.textContent='Sold out'}});
+      var n=needs()?null:stockOf();stockEl.textContent=all?'This piece is sold out.':n===null?'':n<1?'Sold out in this colour and size.':n<=5?'Only '+n+' left.':'';
+      if(n!==null&&qty>Math.max(1,n)){qty=Math.max(1,Math.min(10,n));$('pdp-qty').textContent=qty}
+    }
     /* gallery: swipe / arrows / thumbnails / dots all stay in sync */
     var track=$('g-track'),slidesN=track.children.length,cur=0;
     function go(i,smooth){i=Math.max(0,Math.min(slidesN-1,i));track.scrollTo({left:i*track.clientWidth,behavior:smooth===false?'auto':'smooth'})}
@@ -182,15 +194,16 @@
     window.addEventListener('resize',function(){go(cur,false)});mark(0);
     document.querySelectorAll('[data-color]').forEach(function(b){b.addEventListener('click',function(){
       sel.color=b.dataset.color;$('sel-color').textContent=sel.color;
-      document.querySelectorAll('[data-color]').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});msg.textContent='';
+      document.querySelectorAll('[data-color]').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});msg.textContent='';refresh();
     })});
     document.querySelectorAll('[data-size]').forEach(function(b){b.addEventListener('click',function(){
       sel.size=b.dataset.size;$('sel-size').textContent=sel.size;
-      document.querySelectorAll('[data-size]').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});msg.textContent='';
+      document.querySelectorAll('[data-size]').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});msg.textContent='';refresh();
     })});
-    document.querySelectorAll('[data-q]').forEach(function(b){b.addEventListener('click',function(){qty=Math.max(1,Math.min(10,qty+(+b.dataset.q)));$('pdp-qty').textContent=qty})});
+    document.querySelectorAll('[data-q]').forEach(function(b){b.addEventListener('click',function(){qty=Math.max(1,Math.min(10,needs()?10:stockOf(),qty+(+b.dataset.q)));$('pdp-qty').textContent=qty})});
     function add(go){
       var n=needs();if(n){msg.textContent='Please choose a '+n+'.';msg.className='pdp-msg err';return false}
+      if(V.length&&stockOf()<qty){msg.textContent=stockOf()<1?'That colour and size is sold out.':'Only '+stockOf()+' left in that colour and size.';msg.className='pdp-msg err';return false}
       msg.textContent='';
       if(go){try{sessionStorage.setItem('oorvani_buynow',JSON.stringify({id:P.id,color:sel.color,size:sel.size,qty:qty}))}catch(e){}location.href=R+'checkout?buy=1';return true}
       addToBag(P.id,sel,qty);setPanel('cart');return true;
@@ -216,6 +229,7 @@
     lb.querySelector('.lb-close').addEventListener('click',closeLb);
     lb.addEventListener('click',function(e){if(e.target===lb||e.target===stage)closeLb()});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!lb.hidden)closeLb()});
+    refresh();
     $('add-bag').addEventListener('click',function(){add(false)});
     $('buy-now').addEventListener('click',function(){add(true)});
   }

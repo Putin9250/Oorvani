@@ -163,7 +163,7 @@
     return list.sort(function (x, y) { return x.last < y.last ? 1 : -1 });
   }
   /* Photos are hosted on Cloudinary: the admin only accepts their links (or a path inside this site). */
-  var okImg = function (u) { return /^https:\/\/res\.cloudinary\.com\/[^\s]+$/i.test(u) || /^\/[^\s/][^\s]*$/.test(u) };
+  var okImg = function (u) { return /^https:\/\/res\.cloudinary\.com\/[^\s]+$/i.test(u) || /^\/[^\/].*$/.test(u) };
   var IMG_MSG = 'Photos must come from Cloudinary: paste the full image link that starts with https://res.cloudinary.com/';
   var ago = function (d) { var s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) };
   function gPreview(p) {
@@ -173,13 +173,17 @@
   function counter(len, lo, hi) { return '<span class="cnt ' + (len === 0 ? '' : len >= lo && len <= hi ? 'ok' : 'warn') + '">' + len + ' chars (aim ' + lo + '-' + hi + ')</span>' }
 
   /* ---------- products ---------- */
+  function stkCell(p) {
+    var out = (p.variants || []).filter(function (v) { return v.stock < 1 }).length, t = p.stock <= 5 ? '<b style="color:#A9360A">' + p.stock + '</b>' : p.stock;
+    return t + (out && (p.variants || []).length > 1 ? '<div class="muted">' + out + ' of ' + p.variants.length + ' sold out</div>' : '');
+  }
   function productsView() {
     var m = $('m');
     m.innerHTML = '<div class="head"><h2>Products (' + S.products.length + ')</h2><div class="row"><input type="text" id="sq" placeholder="Search name or category" style="width:240px" value="' + esc(S.q) + '"><button class="btn" id="np">+ New product</button></div></div><div class="acard"><table><thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>';
     function rows() {
       var q = S.q.toLowerCase();
       $('pb').innerHTML = S.products.filter(function (p) { return !q || (p.name + ' ' + p.categoryLabel + ' ' + p.slug).toLowerCase().indexOf(q) > -1 }).map(function (p) {
-        return '<tr><td><img src="' + esc(imgSrc((p.images || [])[0])) + '" alt=""></td><td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.slug) + '</div></td><td>' + esc(p.categoryLabel) + '</td><td>' + inr(p.price) + ' <s class="muted">' + inr(p.mrp) + '</s></td><td>' + (p.stock <= 5 ? '<b style="color:#A9360A">' + p.stock + '</b>' : p.stock) + '</td><td><span class="pill ' + (p.active ? 'ok' : 'off') + '">' + (p.active ? 'Live' : 'Hidden') + '</span></td><td class="row"><button class="btn alt sm" data-e="' + esc(p.slug) + '">Edit</button><button class="btn alt sm" data-t="' + esc(p.slug) + '">' + (p.active ? 'Hide' : 'Show') + '</button><button class="btn red sm" data-d="' + esc(p.slug) + '">Delete</button></td></tr>';
+        return '<tr><td><img src="' + esc(imgSrc((p.images || [])[0])) + '" alt=""></td><td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.slug) + '</div></td><td>' + esc(p.categoryLabel) + '</td><td>' + inr(p.price) + ' <s class="muted">' + inr(p.mrp) + '</s></td><td>' + stkCell(p) + '</td><td><span class="pill ' + (p.active ? 'ok' : 'off') + '">' + (p.active ? 'Live' : 'Hidden') + '</span></td><td class="row"><button class="btn alt sm" data-e="' + esc(p.slug) + '">Edit</button><button class="btn alt sm" data-t="' + esc(p.slug) + '">' + (p.active ? 'Hide' : 'Show') + '</button><button class="btn red sm" data-d="' + esc(p.slug) + '">Delete</button></td></tr>';
       }).join('') || '<tr><td colspan="7" class="muted">No products yet. Click "New product" or use Import.</td></tr>';
       $('pb').querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { editForm(S.products.filter(function (p) { return p.slug === b.dataset.e })[0]) } });
       $('pb').querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { var p = S.products.filter(function (x) { return x.slug === b.dataset.t })[0]; api('/products/' + p.slug, 'PUT', { active: !p.active }).then(function () { p.active = !p.active; productsView(); toast(p.active ? 'Product is live' : 'Product hidden') }).catch(fail) } });
@@ -204,6 +208,13 @@
     var C = cats(); ['new-arrivals', 'kurtas', 'co-ords', 'sarees', 'sale'].forEach(function (k) { if (!C[k]) C[k] = { 'new-arrivals': 'New Arrivals', kurtas: 'Kurtas', 'co-ords': 'Co-ords', sarees: 'Sarees', sale: 'Sale' }[k] });
     var cc = p.category || 'kurtas';
     var st = { images: (p.images || []).slice(), sizes: (p.sizes || []).slice(), colours: (p.colours || []).map(function (c) { return { name: c.name, hex: hex7(c.hex) } }) };
+    st.base = {}; var vs = p.variants || [];
+    st.colours.forEach(function (c) { c.stk = {}; vs.forEach(function (v) { if (v.color === c.name) c.stk[v.size] = v.stock }) });
+    vs.forEach(function (v) { if (v.color === '') st.base[v.size] = v.stock });
+    if (!vs.length && !isNew) { /* older product with one stock number: share it out evenly across today's combinations */
+      var cs0 = st.colours.length ? st.colours : [null], zs0 = st.sizes.length ? st.sizes : [''], n0 = cs0.length * zs0.length, per = Math.floor((p.stock || 0) / n0), ex = (p.stock || 0) % n0, i0 = 0;
+      cs0.forEach(function (c) { zs0.forEach(function (z) { (c ? c.stk : st.base)[z] = per + (i0++ < ex ? 1 : 0) }) });
+    }
     $('md').innerHTML = '<div class="modal"><div class="wide"><div class="head"><h2>' + (isNew ? 'Add a product' : 'Edit product') + '</h2><button class="btn alt sm" id="x" type="button">Close</button></div><form id="pf" class="pform">' +
       '<section><h3><b>1</b> Photos</h3><p class="hint">The first photo is the main one shown in the shop.</p><div class="ph" id="ph"></div><div class="row"><input type="text" id="f_url_in" style="flex:1" placeholder="Paste a Cloudinary image link (https://res.cloudinary.com/...)"><button type="button" class="btn alt" id="f_url">+ Add photo</button></div><p class="hint">Upload photos in your Cloudinary account, then paste each link here.</p></section>' +
       '<section><h3><b>2</b> Name and price</h3><div class="grid"><div class="full"><label>Product name</label><input type="text" id="f_name" required value="' + esc(p.name) + '" placeholder="e.g. Noor Ivory Bloom Kurta"></div>' +
@@ -213,7 +224,7 @@
       '<div><label>Original price (\u20B9) <span class="hint">optional, shows a discount</span></label><input type="number" id="f_mrp" min="1" value="' + (p.mrp && p.mrp !== p.price ? esc(p.mrp) : '') + '"></div></div><p class="hint" id="disc"></p></section>' +
       '<section><h3><b>3</b> Sizes</h3><p class="hint">Tap the sizes you sell. Leave all unselected for free size.</p><div class="chips" id="szs"></div><div class="row" style="margin-top:8px"><input type="text" id="f_sz" placeholder="Other size, e.g. 28" style="width:160px"><button type="button" class="btn alt sm" id="f_szb">Add</button></div></section>' +
       '<section><h3><b>4</b> Colours</h3><div id="cls"></div><button type="button" class="lnk" id="addc">+ Add a colour</button></section>' +
-      '<section><h3><b>5</b> Stock and visibility</h3><div class="grid"><div><label>Pieces in stock</label><input type="number" id="f_stock" min="0" value="' + esc(p.stock) + '"></div><div><label>Show on the website</label><label class="row"><input type="checkbox" id="f_active"' + (p.active ? ' checked' : '') + '> Visible to customers</label></div></div></section>' +
+      '<section><h3><b>5</b> Stock and visibility</h3><p class="hint">Pieces available for each colour and size. A sold-out combination is greyed out in the shop and cannot be ordered.</p><div id="stk"></div><div class="grid" style="margin-top:12px"><div><label>Show on the website</label><label class="row"><input type="checkbox" id="f_active"' + (p.active ? ' checked' : '') + '> Visible to customers</label></div></div></section>' +
       '<section><h3><b>6</b> Description</h3><textarea id="f_desc" placeholder="Fabric, fit, care and what makes it special">' + esc(p.description) + '</textarea></section>' +
       (S.fields.length ? '<section><h3><b>7</b> More details</h3><div class="grid">' + S.fields.map(function (f) { return '<div class="' + (f.type === 'textarea' ? 'full' : '') + '"><label>' + esc(f.label) + '</label>' + fieldInput(f, (p.attrs || {})[f.key]) + '</div>' }).join('') + '</div></section>' : '') +
       '<details class="adv"><summary>Advanced</summary><label style="margin-top:8px">Web address (URL slug)</label><input type="text" id="f_slug" ' + (isNew ? '' : 'readonly ') + 'value="' + esc(p.slug) + '" placeholder="made from the name"><span class="hint">Letters, numbers and hyphens. Cannot be changed after saving.</span></details>' +
@@ -227,17 +238,30 @@
       var all = SIZES.concat(st.sizes.filter(function (s) { return SIZES.indexOf(s) < 0 }));
       $('szs').innerHTML = all.map(function (s) { return '<button type="button" class="chip' + (st.sizes.indexOf(s) > -1 ? ' on' : '') + '" data-s="' + esc(s) + '">' + esc(s) + '</button>' }).join('');
       $('szs').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { var s = b.dataset.s, i = st.sizes.indexOf(s); i > -1 ? st.sizes.splice(i, 1) : st.sizes.push(s); sizes() } });
+      stockGrid();
     };
     var colours = function () {
       $('cls').innerHTML = st.colours.map(function (c, i) { return '<div class="crow"><input type="color" value="' + c.hex + '" data-ch="' + i + '"><input type="text" value="' + esc(c.name) + '" placeholder="Colour name" data-cn="' + i + '"><button type="button" class="rm2" data-cr="' + i + '" title="Remove">\u00D7</button></div>' }).join('');
       $('cls').querySelectorAll('[data-ch]').forEach(function (e) { e.oninput = function () { st.colours[e.dataset.ch].hex = e.value } });
-      $('cls').querySelectorAll('[data-cn]').forEach(function (e) { e.oninput = function () { st.colours[e.dataset.cn].name = e.value } });
-      $('cls').querySelectorAll('[data-cr]').forEach(function (e) { e.onclick = function () { st.colours.splice(Number(e.dataset.cr), 1); colours() } });
+      $('cls').querySelectorAll('[data-cn]').forEach(function (e) { e.oninput = function () { st.colours[e.dataset.cn].name = e.value }; e.onchange = function () { stockGrid() } });
+      $('cls').querySelectorAll('[data-cr]').forEach(function (e) { e.onclick = function () { st.colours.splice(Number(e.dataset.cr), 1); colours(); stockGrid() } });
     };
-    photos(); sizes(); colours();
+    var cellVal = function (c, z) { var o = c ? c.stk : st.base, simple = !st.sizes.length && !st.colours.some(function (x) { return x.name.trim() }); return o[z] !== undefined ? o[z] : (isNew ? (simple ? 50 : 10) : 0) };
+    var rowsOf = function () { var cs = st.colours.filter(function (c) { return c.name.trim() }); return cs.length ? cs : [null] };
+    function stockVariants() { var out = []; rowsOf().forEach(function (c) { (st.sizes.length ? st.sizes : ['']).forEach(function (z) { out.push({ color: c ? c.name.trim() : '', size: z, stock: Number(cellVal(c, z)) || 0 }) }) }); return out }
+    function stockTotal() { return stockVariants().reduce(function (a, v) { return a + v.stock }, 0) }
+    function stockGrid() {
+      var rows = rowsOf(), zs = st.sizes.length ? st.sizes : [''], total = 0;
+      rows.forEach(function (c) { zs.forEach(function (z) { total += Number(cellVal(c, z)) || 0 }) });
+      if (rows.length === 1 && !rows[0] && !zs[0]) { $('stk').innerHTML = '<label>Pieces in stock</label><input type="number" min="0" id="stk0" style="max-width:160px" value="' + cellVal(null, '') + '">'; $('stk0').oninput = function () { st.base[''] = Math.max(0, Math.floor(Number(this.value) || 0)) }; st.base[''] = Number(cellVal(null, '')); return }
+      $('stk').innerHTML = '<div class="stkw"><table class="stkt"><thead><tr><th>Colour</th>' + zs.map(function (z) { return '<th>' + (z ? esc(z) : 'Pieces') + '</th>' }).join('') + '</tr></thead><tbody>' + rows.map(function (c, i) { return '<tr><th>' + (c ? '<i class="dot" style="background:' + esc(c.hex) + '"></i>' + esc(c.name) : 'All') + '</th>' + zs.map(function (z) { return '<td><input type="number" min="0" data-sk="' + i + '|' + esc(z) + '" value="' + cellVal(c, z) + '"></td>' }).join('') + '</tr>' }).join('') + '</tbody></table></div><p class="hint">Total: <b id="stkt">' + total + '</b> pieces</p>';
+      rows.forEach(function (c) { zs.forEach(function (z) { (c ? c.stk : st.base)[z] = Number(cellVal(c, z)) || 0 }) });
+      $('stk').querySelectorAll('[data-sk]').forEach(function (e) { e.oninput = function () { var k = e.dataset.sk.split('|'), c = rows[+k[0]], v = Math.max(0, Math.floor(Number(e.value) || 0)); (c ? c.stk : st.base)[k[1]] = v; var t = 0; rows.forEach(function (c2) { zs.forEach(function (z2) { t += Number((c2 ? c2.stk : st.base)[z2]) || 0 }) }); $('stkt').textContent = t } });
+    }
+    photos(); sizes(); colours(); stockGrid();
     $('x').onclick = function () { $('md').innerHTML = '' };
     $('f_cat').onchange = function () { $('nc').hidden = this.value !== '__new' };
-    $('addc').onclick = function () { st.colours.push({ name: '', hex: '#432F81' }); colours(); var n = $('cls').querySelectorAll('[data-cn]'); n[n.length - 1].focus() };
+    $('addc').onclick = function () { st.colours.push({ name: '', hex: '#432F81', stk: {} }); colours(); var n = $('cls').querySelectorAll('[data-cn]'); n[n.length - 1].focus() };
     $('f_szb').onclick = function () { var v = $('f_sz').value.trim().toUpperCase(); if (v && st.sizes.indexOf(v) < 0) st.sizes.push(v); $('f_sz').value = ''; sizes() };
     $('f_sz').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f_szb').click() } };
     function addImg() { var u = $('f_url_in').value.trim(); if (!u) return; if (!okImg(u)) { $('fe').textContent = IMG_MSG; return } $('fe').textContent = ''; if (st.images.indexOf(u) < 0) st.images.push(u); $('f_url_in').value = ''; photos() }
@@ -252,7 +276,7 @@
       if (mrp < price) { $('fe').textContent = 'The original price should not be lower than the selling price.'; return }
       if (!st.images.length && !confirm('This product has no photos yet. Save anyway?')) return;
       var attrs = {}; S.fields.forEach(function (f) { var el = $('cf_' + f.key); if (!el) return; var v = f.type === 'boolean' ? el.checked : f.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value.trim(); if (v !== '' && v !== false) attrs[f.key] = v });
-      var body = { slug: ($('f_slug').value.trim() || slugify(name)), name: name, category: cat, categoryLabel: label, price: price, mrp: mrp, stock: Number($('f_stock').value || 0), active: $('f_active').checked, images: st.images, colours: st.colours.filter(function (c) { return c.name.trim() }).map(function (c) { return { name: c.name.trim(), hex: c.hex } }), sizes: st.sizes, description: $('f_desc').value.trim(), attrs: attrs };
+      var body = { slug: ($('f_slug').value.trim() || slugify(name)), name: name, category: cat, categoryLabel: label, price: price, mrp: mrp, stock: stockTotal(), variants: stockVariants(), active: $('f_active').checked, images: st.images, colours: st.colours.filter(function (c) { return c.name.trim() }).map(function (c) { return { name: c.name.trim(), hex: c.hex } }), sizes: st.sizes, description: $('f_desc').value.trim(), attrs: attrs };
       var b = $('f_save'); b.disabled = true; b.textContent = 'Saving...';
       (isNew ? api('/products', 'POST', body) : api('/products/' + p.slug, 'PUT', body)).then(function () { $('md').innerHTML = ''; return load().then(function () { draw(); toast('Saved. The site updates within 30 seconds.') }) }).catch(function (er) { b.disabled = false; b.textContent = 'Save product'; $('fe').textContent = er.message });
     };
@@ -282,7 +306,7 @@
   }
 
   /* ---------- import / export (CSV or JSON) ---------- */
-  var BASE = ['slug', 'name', 'category', 'categoryLabel', 'price', 'mrp', 'stock', 'active', 'sizes', 'colours', 'images', 'description'];
+  var BASE = ['slug', 'name', 'category', 'categoryLabel', 'price', 'mrp', 'stock', 'active', 'sizes', 'colours', 'images', 'description', 'stock_by_variant'];
   function parseCSV(t) {
     var rows = [], r = [], c = '', q = false, i;
     for (i = 0; i < t.length; i++) { var ch = t[i];
@@ -299,8 +323,14 @@
       else if (k === 'active') p.active = !/^(false|no|0)$/i.test(String(v));
       else if (k === 'sizes') p.sizes = list(v).length ? list(v) : String(v).split(',').map(function (x) { return x.trim() }).filter(Boolean);
       else if (k === 'images') p.images = list(v);
+      else if (k === 'stock_by_variant') p._sbv = list(v);
       else if (k === 'colours') p.colours = list(v).map(function (x) { var m = x.match(/^(.*?)\s*[:\s]\s*(#[0-9a-fA-F]{3,8})$/); return m ? { name: m[1], hex: m[2] } : null }).filter(Boolean);
       else if (BASE.indexOf(k) > -1) p[k] = v; else p.attrs[slugify(k).replace(/-/g, '_')] = v });
+    if (p._sbv) { /* "Ivory-M:3|Sage-L:2" -> one entry per colour and size */
+      var cn = (p.colours || []).map(function (c) { return c.name }), sz = p.sizes || [], vv = [];
+      p._sbv.forEach(function (t) { var i = t.lastIndexOf(':'), key = t.slice(0, i).trim(), n = Math.max(0, Math.floor(Number(t.slice(i + 1)) || 0)); (cn.length ? cn : ['']).forEach(function (c) { (sz.length ? sz : ['']).forEach(function (z) { if ([c, z].filter(Boolean).join('-') === key) vv.push({ color: c, size: z, stock: n }) }) }) });
+      p.variants = vv; delete p._sbv;
+    }
     if (!p.slug && p.name) p.slug = slugify(p.name);
     if (!p.categoryLabel && p.category) p.categoryLabel = p.category.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase() });
     if (p.category) p.category = slugify(p.category);
@@ -315,7 +345,7 @@
       a.href = URL.createObjectURL(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = name; a.click();
     });
   }
-  function prodRow(p, keys) { return BASE.map(function (k) { return k === 'sizes' || k === 'images' ? (p[k] || []).join('|') : k === 'colours' ? (p.colours || []).map(function (c) { return c.name + ':' + c.hex }).join('|') : k === 'active' ? (p.active === false ? 'no' : 'yes') : (p[k] == null ? '' : p[k]) }).concat(keys.map(function (k) { return (p.attrs || {})[k] == null ? '' : p.attrs[k] })) }
+  function prodRow(p, keys) { return BASE.map(function (k) { return k === 'sizes' || k === 'images' ? (p[k] || []).join('|') : k === 'colours' ? (p.colours || []).map(function (c) { return c.name + ':' + c.hex }).join('|') : k === 'active' ? (p.active === false ? 'no' : 'yes') : k === 'stock_by_variant' ? (p.variants || []).map(function (v) { return [v.color, v.size].filter(Boolean).join('-') + ':' + v.stock }).join('|') : (p[k] == null ? '' : p[k]) }).concat(keys.map(function (k) { return (p.attrs || {})[k] == null ? '' : p.attrs[k] })) }
   function importView() {
     var m = $('m'), keys = S.fields.map(function (f) { return f.key });
     m.innerHTML = '<div class="head"><div><h2>Import / export</h2><p class="muted">Add or update many products from an Excel sheet. Rows are matched by <b>slug</b>: an existing slug is updated, a new one is added.</p></div></div>' +
@@ -325,8 +355,8 @@
     var head = BASE.concat(keys);
     $('tp').onclick = function () {
       saveXlsx('oorvani-product-template.xlsx', [
-        { name: 'Products', rows: [head, ['green-cotton-kurta', 'Green Cotton Kurta', 'kurtas', 'Kurtas', 1499, 1999, 25, 'yes', 'S|M|L|XL', 'Sage:#9CAF98|Ivory:#EFE4CE', 'https://res.cloudinary.com/your-cloud/image/upload/kurta-1.jpg', 'Soft cotton kurta with a relaxed fit.'].concat(keys.map(function () { return '' })), ['sky-co-ord-set', 'Sky Co-ord Set', 'co-ords', 'Co-ords', 2799, 3499, 12, 'yes', 'M|L', 'Sky:#9EC5E6', '', 'Two-piece set in breathable linen.'].concat(keys.map(function () { return '' }))] },
-        { name: 'How to fill', rows: [['Column', 'What to enter'], ['slug', 'Unique web address, lowercase with dashes (green-cotton-kurta). Same slug = update that product.'], ['name', 'Product name'], ['category', 'Category address, lowercase with dashes (kurtas, co-ords, sarees)'], ['categoryLabel', 'Category name shown to customers (optional)'], ['price / mrp', 'Selling price and original price in rupees, numbers only. MRP must be the same or higher.'], ['stock', 'Pieces available'], ['active', 'yes = shown on the website, no = hidden'], ['sizes', 'S|M|L|XL (leave empty for free size)'], ['colours', 'Name:#hex separated by | (Sage:#9CAF98|Ivory:#EFE4CE)'], ['images', 'Image links separated by |. The first one is the main photo.'], ['description', 'Plain text description']] }
+        { name: 'Products', rows: [head, ['green-cotton-kurta', 'Green Cotton Kurta', 'kurtas', 'Kurtas', 1499, 1999, 25, 'yes', 'S|M|L|XL', 'Sage:#9CAF98|Ivory:#EFE4CE', 'https://res.cloudinary.com/your-cloud/image/upload/kurta-1.jpg', 'Soft cotton kurta with a relaxed fit.', 'Sage-S:5|Sage-M:8|Sage-L:6|Sage-XL:2|Ivory-S:3|Ivory-M:0|Ivory-L:1|Ivory-XL:0'].concat(keys.map(function () { return '' })), ['sky-co-ord-set', 'Sky Co-ord Set', 'co-ords', 'Co-ords', 2799, 3499, 12, 'yes', 'M|L', 'Sky:#9EC5E6', '', 'Two-piece set in breathable linen.', 'Sky-M:6|Sky-L:6'].concat(keys.map(function () { return '' }))] },
+        { name: 'How to fill', rows: [['Column', 'What to enter'], ['slug', 'Unique web address, lowercase with dashes (green-cotton-kurta). Same slug = update that product.'], ['name', 'Product name'], ['category', 'Category address, lowercase with dashes (kurtas, co-ords, sarees)'], ['categoryLabel', 'Category name shown to customers (optional)'], ['price / mrp', 'Selling price and original price in rupees, numbers only. MRP must be the same or higher.'], ['stock', 'Total pieces. Used when stock_by_variant is empty (shared evenly across colours and sizes).'], ['stock_by_variant', 'Pieces per colour and size, written Colour-Size:number and separated by |  (Sage-M:8|Ivory-L:1). Leave a combination out or write 0 for sold out. For a product with only sizes write M:5|L:3; only colours Sage:5|Ivory:3.'], ['active', 'yes = shown on the website, no = hidden'], ['sizes', 'S|M|L|XL (leave empty for free size)'], ['colours', 'Name:#hex separated by | (Sage:#9CAF98|Ivory:#EFE4CE)'], ['images', 'Image links separated by |. The first one is the main photo.'], ['description', 'Plain text description']] }
       ]);
     };
     $('ex').onclick = function () { saveXlsx('oorvani-products.xlsx', [{ name: 'Products', rows: [head].concat(S.products.map(function (p) { return prodRow(p, keys) })) }]) };

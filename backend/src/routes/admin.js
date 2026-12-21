@@ -7,6 +7,8 @@ import { Post } from "../models/Post.js";
 import { SeoEntry } from "../models/SeoEntry.js";
 import { Setting } from "../models/Setting.js";
 import { Media } from "../models/Media.js";
+import { withVariants } from "../lib/variants.js";
+import { releaseStock } from "./orders.js";
 import { sanitizeHtml } from "../lib/sanitize.js";
 import rateLimit from "express-rate-limit";
 import { adminLogin, requireAdmin } from "../lib/auth.js";
@@ -23,14 +25,16 @@ r.post("/login", rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 
 r.use(requireAdmin);
 r.get("/ping", (_q, res) => res.json({ ok: true }));
 
-const FIELDS = ["slug", "name", "category", "categoryLabel", "price", "mrp", "images", "colours", "sizes", "stock", "active", "description", "attrs"];
+const FIELDS = ["slug", "name", "category", "categoryLabel", "price", "mrp", "images", "colours", "sizes", "stock", "variants", "active", "description", "attrs"];
 const pick = (b) => Object.fromEntries(FIELDS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
 
 r.get("/products", async (_q, res, n) => { try { res.json({ items: await Product.find({ slug: { $type: "string", $ne: "" } }).sort({ createdAt: 1 }).lean() }); } catch (e) { n(e); } });
-r.post("/products", async (req, res, n) => { try { res.status(201).json(await Product.create(pick(req.body))); } catch (e) { n(e); } });
+r.post("/products", async (req, res, n) => { try { res.status(201).json(await Product.create(withVariants(pick(req.body), null))); } catch (e) { n(e); } });
 r.put("/products/:slug", async (req, res, n) => {
   try {
-    const p = await Product.findOneAndUpdate({ slug: req.params.slug }, pick(req.body), { new: true, runValidators: true });
+    const set = pick(req.body), cur = await Product.findOne({ slug: req.params.slug }).lean();
+    if (!cur) return res.status(404).json({ error: "Not found" });
+    const p = await Product.findOneAndUpdate({ slug: req.params.slug }, withVariants(set, cur), { new: true, runValidators: true });
     p ? res.json(p) : res.status(404).json({ error: "Not found" });
   } catch (e) { n(e); }
 });
@@ -78,7 +82,8 @@ r.delete("/fields/:key", async (req, res, n) => {
 r.post("/products/import", async (req, res, n) => {
   try {
     const items = Array.isArray(req.body.items) ? req.body.items.slice(0, 500) : [];
-    const ops = items.map((i) => ({ updateOne: { filter: { slug: i.slug }, update: { $set: pick(i) }, upsert: true } }));
+    const have = new Map((await Product.find({ slug: { $in: items.map((i) => i.slug) } }).lean()).map((x) => [x.slug, x]));
+    const ops = items.map((i) => ({ updateOne: { filter: { slug: i.slug }, update: { $set: withVariants(pick(i), have.get(i.slug) || null) }, upsert: true } }));
     const out = ops.length ? await Product.bulkWrite(ops) : { upsertedCount: 0, modifiedCount: 0 };
     res.json({ upserted: out.upsertedCount, modified: out.modifiedCount });
   } catch (e) { n(e); }
@@ -96,6 +101,8 @@ r.patch("/orders/:orderId", async (req, res, n) => {
     const ok = ["placed", "confirmed", "shipped", "delivered", "cancelled"];
     if (!ok.includes(req.body.status)) return res.status(400).json({ error: "Invalid status" });
     const o = await Order.findOneAndUpdate({ orderId: req.params.orderId }, { status: req.body.status }, { new: true });
+    // Cancelling an order puts its pieces back on the shelf (once).
+    if (o && req.body.status === "cancelled" && !o.stockReleased) { await releaseStock(o.items); o.stockReleased = true; await o.save(); }
     o ? res.json({ order: o }) : res.status(404).json({ error: "Not found" });
   } catch (e) { n(e); }
 });

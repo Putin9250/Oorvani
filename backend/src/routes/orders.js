@@ -9,17 +9,23 @@ import { config } from "../config.js";
 const r = Router();
 const newOrderId = () => "OV" + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10);
 
-/** Reserves stock atomically. Rolls back if any line is short. */
+/** Reserves stock atomically (per colour + size when the product tracks variants). Rolls back if any line is short. */
 async function reserveStock(items) {
   const done = [];
   for (const i of items) {
-    const ok = await Product.findOneAndUpdate({ slug: i.slug, stock: { $gte: i.qty } }, { $inc: { stock: -i.qty } });
-    if (!ok) { await releaseStock(done); throw httpError(409, `Sorry, ${i.name} is out of stock.`); }
+    const tracked = await Product.exists({ slug: i.slug, "variants.0": { $exists: true } });
+    const ok = tracked
+      ? await Product.findOneAndUpdate({ slug: i.slug, variants: { $elemMatch: { color: i.color || "", size: i.size || "", stock: { $gte: i.qty } } } }, { $inc: { "variants.$.stock": -i.qty, stock: -i.qty } })
+      : await Product.findOneAndUpdate({ slug: i.slug, stock: { $gte: i.qty } }, { $inc: { stock: -i.qty } });
+    if (!ok) { await releaseStock(done); throw httpError(409, `Sorry, ${i.name}${i.color || i.size ? " (" + [i.color, i.size].filter(Boolean).join(", ") + ")" : ""} is out of stock.`); }
     done.push(i);
   }
 }
 export async function releaseStock(items) {
-  for (const i of items) await Product.updateOne({ slug: i.slug }, { $inc: { stock: i.qty } });
+  for (const i of items) {
+    const r = await Product.updateOne({ slug: i.slug, variants: { $elemMatch: { color: i.color || "", size: i.size || "" } } }, { $inc: { "variants.$.stock": i.qty, stock: i.qty } });
+    if (!r.matchedCount) await Product.updateOne({ slug: i.slug }, { $inc: { stock: i.qty } });
+  }
 }
 
 // POST /api/orders  { items:[{id,color,size,qty}], address:{...}, pay:"online"|"cod" }
