@@ -36,7 +36,7 @@
     opt=opt||{};
     return authToken().then(function(t){
       var h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;
-      return fetch(API+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
+      return fetch(API+path,{cache:'no-store',method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
     }).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||'Request failed');return j})},
       function(){throw new Error('Could not reach the server. Please try again in a moment.')});
   }
@@ -405,7 +405,10 @@
         if(pr){pr.innerHTML='<strong>'+esc(nm)+'</strong><small>'+esc(em)+'</small><br><button class="btn sm btn-ghost" id="ac-signout" type="button" style="margin-top:8px">Sign out</button>';
           $('ac-signout').addEventListener('click',function(){c.signOut().then(function(){location.href=R})})}
         var note=document.querySelector('#account > p');if(note)note.textContent='Track your orders and their status here.';
+        var pull=function(){api('/api/orders/mine').then(function(r){showOrders(r.orders.map(localOrder))}).catch(function(){})};
         api('/api/orders/mine').then(function(r){showOrders(r.orders.map(localOrder))}).catch(function(){showOrders(ords)});
+        setInterval(function(){if(!document.hidden)pull()},20000);
+        document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
       });
     }else showOrders(ords);
     var ad=load('oorvani_address',null);
@@ -444,7 +447,7 @@
     var CATS=[],SIZES=[];
     PRODUCTS.forEach(function(p){if(!CATS.some(function(c){return c[0]===p.cs}))CATS.push([p.cs,p.c]);
       p.sz.forEach(function(z){if(SIZES.indexOf(z)<0)SIZES.push(z)})});
-    var ORDER=['XS','S','M','L','XL','XXL'];SIZES.sort(function(a,b){return ORDER.indexOf(a)-ORDER.indexOf(b)});
+    var ORDER=['XS','S','M','L','XL','XXL','3XL'];SIZES.sort(function(a,b){return (ORDER.indexOf(a)<0?99:ORDER.indexOf(a))-(ORDER.indexOf(b)<0?99:ORDER.indexOf(b))});
     function fromURL(){var u=new URLSearchParams(location.search),g=function(k){return (u.get(k)||'').split(',').filter(Boolean)};
       st.cat=g('cat');st.size=g('size');st.q=u.get('q')||'';st.sort=u.get('sort')||'feat';st.sale=u.get('sale')==='1';st.min=u.get('min')||'';st.max=u.get('max')||'';page=Math.max(1,+u.get('page')||1)}
     function toURL(){var u=new URLSearchParams();

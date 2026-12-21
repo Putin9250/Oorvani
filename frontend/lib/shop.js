@@ -44,6 +44,9 @@ export async function getFields() {
   return r?.items || [];
 }
 
+const SZ = ["XS", "S", "M", "L", "XL", "XXL", "3XL"];
+/** Sizes in the usual order (XS ... 3XL); unknown sizes go last. */
+export const sortSizes = (a) => [...(a || [])].sort((x, y) => (SZ.indexOf(x) < 0 ? 99 : SZ.indexOf(x)) - (SZ.indexOf(y) < 0 ? 99 : SZ.indexOf(y)));
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
 const off = (p) => Math.round(((p.mrp - p.price) / p.mrp) * 100);
@@ -63,7 +66,7 @@ export function toClient(p) {
   return {
     id: p.slug, n: p.name, c: p.categoryLabel, cs: p.category, p: p.price, m: p.mrp,
     i: rel(imgs[0]), i2: rel(imgs[1] || imgs[0]), h: "product/" + p.slug,
-    col: (p.colours || []).map((c) => ({ n: c.name, hex: c.hex })), sz: p.sizes || [], st: p.stock ?? null, v: (p.variants || []).map((v) => [v.color || "", v.size || "", v.stock || 0]), a: "", b: "",
+    col: (p.colours || []).map((c) => ({ n: c.name, hex: c.hex })), sz: sortSizes(p.sizes), st: p.stock ?? null, v: (p.variants || []).map((v) => [v.color || "", v.size || "", v.stock || 0]), a: "", b: "",
   };
 }
 
@@ -99,7 +102,8 @@ function pdpMain(p, related, fields) {
   const slides = im.map((u, k) => `<div class="g-slide"><img src="${esc(u)}" alt="${esc(p.name)} view ${k + 1}"${k ? " loading=lazy" : ""}></div>`).join("");
   const dots = im.map((_, k) => `<button type="button" class="${k ? "" : "on"}" data-dot="${k}" aria-label="Go to image ${k + 1}"></button>`).join("");
   const colours = (p.colours || []).length ? `<div class="opt"><div class="opt-label">Colour: <b id="sel-color">Select</b></div><div class="swatches" role="radiogroup" aria-label="Colour">${p.colours.map((c) => `<button type="button" class="swatch" role="radio" aria-checked="false" data-color="${esc(c.name)}" style="--c:${esc(c.hex)}" aria-label="${esc(c.name)}" title="${esc(c.name)}"></button>`).join("")}</div></div>` : "";
-  const sizes = (p.sizes || []).length ? `<div class="opt"><div class="opt-label">Size: <b id="sel-size">Select</b></div><div class="sizes" role="radiogroup" aria-label="Size">${p.sizes.map((s) => `<button type="button" class="size" role="radio" aria-checked="false" data-size="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : "";
+  const sizeList = sortSizes(p.sizes);
+  const sizes = sizeList.length ? `<div class="opt"><div class="opt-label">Size: <b id="sel-size">Select</b></div><div class="sizes" role="radiogroup" aria-label="Size">${sizeList.map((s) => `<button type="button" class="size" role="radio" aria-checked="false" data-size="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : "";
   const desc = p.description || `${p.name} is part of Oorvani's ${String(p.categoryLabel).toLowerCase()} edit: an easy silhouette made for everyday wear and festive evenings alike.`;
   const extra = (fields || []).filter((f) => f.showOnPdp).map((f) => {
     let v = p.attrs?.[f.key];
