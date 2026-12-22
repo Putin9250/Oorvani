@@ -33,7 +33,7 @@ r.post("/login", tries(), tries((req) => "email:" + str(req.body?.email, 120).to
 r.post("/logout", (_q, res) => { clearSession(res); res.json({ ok: true }); });
 
 r.use(requireAdmin);
-r.get("/me", (req, res) => res.json({ user: req.admin, mail: mailEnabled(), photos: photoStore(), photoBase: config.s3.publicUrl, webhook: !!config.razorpay.webhookSecret, testPayments: /^rzp_test_/.test(config.razorpay.keyId), weakMain: mainAccountProblem() }));
+r.get("/me", (req, res) => res.json({ user: req.admin, mail: mailEnabled(), photos: photoStore(), photoBase: config.s3.publicUrl, webhook: !!config.razorpay.webhookSecret, testPayments: /^rzp_test_/.test(config.razorpay.keyId), weakMain: mainAccountProblem() || (config.allowWeakAdmin ? "ALLOW_WEAK_ADMIN is on, so a simple password is accepted. Remove it on Render before real customers arrive." : "") }));
 r.get("/ping", (_q, res) => res.json({ ok: true }));
 
 r.use(adminOrders);

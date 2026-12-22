@@ -79,6 +79,15 @@ test("Admin email/password login", async () => {
   srv.close();
 });
 
+test("a simple admin password is refused on the live site unless ALLOW_WEAK_ADMIN=1", async () => {
+  const { config } = await import("../src/config.js"), { mainAccountProblem } = await import("../src/lib/auth.js"), keep = { ...config };
+  Object.assign(config, { adminEmail: "admin@oorvani2.com", adminPassword: "password2", adminPasswordHash: "", adminKey: "short-key", allowWeakAdmin: false });
+  assert.ok(mainAccountProblem());
+  config.allowWeakAdmin = true; assert.equal(mainAccountProblem(), "");
+  config.adminKey = ""; assert.match(mainAccountProblem(), /STOREFRONT_ADMIN_KEY/, "a signing key is still needed");
+  Object.assign(config, keep);
+});
+
 import { sanitizeHtml } from "../src/lib/sanitize.js";
 test("blog HTML is sanitised", () => {
   const out = sanitizeHtml('<h2 onclick="x()">Hi</h2><script>alert(1)</script><a href="javascript:alert(1)">bad</a><a href="https://a.com">ok</a><img src="x" onerror="y()"><p>a < b</p><img src=x onerror=alert(1)><scr<script>ipt>alert(1)</script>');

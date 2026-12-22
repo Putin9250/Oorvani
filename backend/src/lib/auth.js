@@ -47,7 +47,9 @@ const envSession = () => fingerprint(config.adminEmail + "|" + config.adminPassw
 /** Why the main account may not be used in production, or "" when it is fine. */
 export function mainAccountProblem() {
   if (!config.adminEmail || (!config.adminPassword && !config.adminPasswordHash)) return "ADMIN_EMAIL and ADMIN_PASSWORD_HASH are not set";
-  if (!config.adminKey || config.adminKey.length < 16) return "STOREFRONT_ADMIN_KEY is missing or shorter than 16 characters";
+  if (!config.adminKey) return "STOREFRONT_ADMIN_KEY is missing";
+  if (config.allowWeakAdmin) return ""; // ALLOW_WEAK_ADMIN=1: the owner chose to allow a simple password for now
+  if (config.adminKey.length < 16) return "STOREFRONT_ADMIN_KEY is shorter than 16 characters";
   return config.adminPasswordHash ? "" : weakReason(config.adminPassword, 16);
 }
 

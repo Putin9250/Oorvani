@@ -18,6 +18,8 @@ export const config = {
   adminEmail: (env.ADMIN_EMAIL || "").trim().toLowerCase(),
   adminPassword: env.ADMIN_PASSWORD || "",
   adminPasswordHash: env.ADMIN_PASSWORD_HASH || "",
+  // 1 = allow a short or simple admin password on the live site too (for testing and demos). Remove it before real customers arrive.
+  allowWeakAdmin: env.ALLOW_WEAK_ADMIN === "1",
   clerk: { issuer: (env.CLERK_ISSUER || "").replace(/\/$/, ""), jwtKey: pem(env.CLERK_JWT_KEY) },
   cloudinary: { cloud: env.CLOUDINARY_CLOUD_NAME || "", key: env.CLOUDINARY_API_KEY || "", secret: env.CLOUDINARY_API_SECRET || "" },
   s3: { bucket: env.S3_BUCKET || "", region: env.S3_REGION || "", key: env.S3_ACCESS_KEY_ID || "", secret: env.S3_SECRET_ACCESS_KEY || "", publicUrl: (env.S3_PUBLIC_URL || "").replace(/\/$/, "") },

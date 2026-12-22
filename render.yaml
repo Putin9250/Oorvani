@@ -17,6 +17,7 @@ services:
       - { key: STOREFRONT_ADMIN_KEY, sync: false }
       - { key: ADMIN_EMAIL, sync: false }
       - { key: ADMIN_PASSWORD_HASH, sync: false } # make it with: npm run admin:hash
+      - { key: ALLOW_WEAK_ADMIN, sync: false } # 1 = allow a simple admin password (testing only)
       - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
       - { key: DB_BUDGET_MB, value: 250 }
       - { key: BREVO_API_KEY, sync: false } # optional, for order emails (or RESEND_API_KEY)
