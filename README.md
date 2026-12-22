@@ -1,10 +1,13 @@
 # Oorvani
 
-Ethnic-wear storefront. One repo, two apps:
+Ethnic-wear shop. One repo, two apps:
 
-| Folder | What | Stack |
+| Folder | What | Built with |
 |---|---|---|
-| `frontend/` | Storefront (SSR/SSG for SEO) | Next.js, Clerk (sign-in), Razorpay checkout |
-| `backend/` | API: products, orders, payments, admin | Express, MongoDB (Mongoose), Clerk JWT, Razorpay |
+| `frontend/` | Shop and admin panel | Next.js, Clerk (sign-in), Razorpay checkout |
+| `backend/` | Products, orders, payments, emails, admin API | Express, MongoDB (Mongoose) |
 
-Run locally and deploy: see **[SETUP.md](SETUP.md)**. SEO notes (meta, FAQ schema): see [SEO.md](SEO.md).
+- Run it: [SETUP.md](SETUP.md)
+- Put it online: [HOSTING.md](HOSTING.md)
+- What the December 2026 audit changed: [AUDIT-STATUS.md](AUDIT-STATUS.md)
+- Search texts: [SEO.md](SEO.md)

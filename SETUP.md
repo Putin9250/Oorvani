@@ -1,68 +1,57 @@
-# Setup
+# Run Oorvani on your computer
 
-Needs Node 22.9 or newer (Node 24 is fine).
+You need Node 22.9 or newer (`node -v`).
 
-## 1. Add your keys (never commit them, never paste them in chat)
+## 1. Keys
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`, then fill them in.
+Real values belong only in those two files. **Never put them in an `.env.example` file: those are uploaded to GitHub.**
 
-`backend/.env`
+| Where | Must have | Optional |
+|---|---|---|
+| `backend/.env` | `PORT=5050`, `MONGO_URL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `STOREFRONT_ADMIN_KEY` (16+ random characters), `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `CLERK_ISSUER`, `CLERK_JWT_KEY`, `CORS_ORIGIN` | `RAZORPAY_WEBHOOK_SECRET`, `CLOUDINARY_*` or `S3_*` (dragging photos into the admin, see section 4), `BREVO_API_KEY` or `RESEND_API_KEY` with `MAIL_FROM` (emails), `DB_BUDGET_MB` |
+| `frontend/.env.local` | `NEXT_PUBLIC_API_URL=http://localhost:5050`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL=http://localhost:3000` | |
+
+Make the admin password line with `npm run admin:hash`. A plain `ADMIN_PASSWORD` also works on your computer; on the live site it must have 16 characters or more.
+
+## 2. Start
 ```
-PORT=5000
-MONGO_URL=...
-RAZORPAY_KEY_ID=...
-RAZORPAY_KEY_SECRET=...
-STOREFRONT_ADMIN_KEY=...      # any long random string (signs admin sessions; must not be empty)
-ADMIN_EMAIL=...               # admin panel sign-in email
-ADMIN_PASSWORD=...            # admin panel sign-in password (use a strong one when hosting)
-CLERK_ISSUER=...              # Clerk > API keys > Frontend API URL (https://xxxx.clerk.accounts.dev)
-CLERK_JWT_KEY=...             # Clerk > API keys > JWKS public key (PEM)
-CORS_ORIGIN=http://localhost:3000
+npm run install:all     first time, and after every update
+npm run dev             shop on http://localhost:3000, admin on /admin, API on :5050
 ```
-`frontend/.env.local`
+
+## 3. Other commands
+| Command | What it does |
+|---|---|
+| `npm run check:prices` | Lists products with wrong prices. Changes nothing. |
+| `npm run fix:data` | Shows what the clean-up would change: wrong size prices, test products, the "Sareee" mistake, old unpaid orders, the old activity list and team logins. Changes nothing. |
+| `npm run fix:data:apply` | Saves a backup in `backend/backups`, then makes those changes. |
+| `npm run seed` | Loads the 20 starter products. **It resets their price, name and photos**, so do not run it on a live shop. |
+| `npm test` | Quick backend tests. Add `MONGO_TEST_URL=...` (a throwaway database, never the real one) for the full shop tests. |
+
+## How it works
+- The backend decides every price, discount and fee. The browser only sends product, options and quantity.
+- Stock is reserved when an order starts. An unpaid online order is given up after 30 minutes and its pieces go back, after asking Razorpay once more whether it was paid.
+- Pages are saved for 30 seconds. Saving in the admin refreshes them at once.
+- If the backend is down, the shop keeps showing the last good page.
+- Space: photos are never stored in MongoDB. Emails are deleted after 60 days, stock history after 180, messages after a year. The dashboard shows the space used.
+- Shop pages: text in `frontend/content/*.json`, header and footer in `frontend/lib/shell.js`, policies in `frontend/lib/policies.js`.
+
+## 4. Photos: Cloudinary or S3
+Photos are never stored in the database. Without keys you can still add them by pasting links. To drag photos into the admin, fill in **one** of these in `backend/.env` and restart:
+
+**Cloudinary** (simplest): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` from Cloudinary > Settings > API Keys. It also makes small copies for phones by itself.
+
+**Amazon S3**: `S3_BUCKET`, `S3_REGION` (for example `ap-south-1`), `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_PUBLIC_URL` only if you use CloudFront or your own image address. If both are filled in, Cloudinary is used. In AWS:
+1. Give the access key a user that may only do `s3:PutObject` on `arn:aws:s3:::YOUR-BUCKET/oorvani/*`.
+2. Let everyone read the photos (Bucket > Permissions > Bucket policy; "Block public access" must allow it):
+```json
+{ "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::YOUR-BUCKET/*" }] }
 ```
-NEXT_PUBLIC_API_URL=http://localhost:5000
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
+3. Let your admin page send photos (Bucket > Permissions > CORS):
+```json
+[{ "AllowedMethods": ["PUT"], "AllowedOrigins": ["http://localhost:3000", "https://YOUR-SHOP-ADDRESS"], "AllowedHeaders": ["*"] }]
 ```
-`VITE_RAZORPAY_KEY_ID` is not needed: the API returns the public key id when an order is created.
-Without a Clerk key the site runs in guest mode (orders stay in that browser).
+When you paste an S3 link, copy the "Object URL". The link behind the "Open" button stops working after a few minutes, so the admin refuses it.
 
-## 2. Run locally
-```
-npm run install:all
-npm run seed        # loads the 20 starter products into MongoDB (safe to re-run)
-npm run dev         # API on :5000, storefront on :3000
-npm test            # backend tests
-```
-MongoDB Atlas: Network Access must allow your IP (use 0.0.0.0/0 for Render).
-
-## 3. Deploy on Render (one repo, two services)
-Render > New > Blueprint > pick this repo (uses `render.yaml`). Fill the secret env vars it asks for.
-1. Deploy `oorvani-api` first, copy its URL.
-2. Set `NEXT_PUBLIC_API_URL` on `oorvani-web` to that URL, deploy it, copy its URL.
-3. Set `CORS_ORIGIN` on `oorvani-api` to the storefront URL (comma separate more origins). Redeploy the API.
-4. Clerk dashboard > Domains: add the storefront URL. Switch to live keys when you go live.
-5. Free Render services sleep after inactivity, so the first request is slow.
-`NEXT_PUBLIC_*` values are baked in at build time: change one, then redeploy the frontend.
-
-## 4. Still to do on your side
-- Clerk: publishable key for the frontend, plus the two backend values above.
-- Razorpay: for real payments also add a webhook (TODO in code) so paid orders are confirmed if the customer closes the tab.
-- Product images: upload to Cloudinary and put the URLs into the products (seed JSON now, admin panel next).
-- Invoice placeholders (`[company]`, GSTIN, HSN) and footer contact placeholders (`[support email]` etc.).
-- Guest orders are stored only in the buyer's browser; signed-in orders are saved to MongoDB and shown on `/account`.
-
-## Notes
-- The server re-prices every order from MongoDB; browser prices are display only.
-- Stock is reserved when an order is created; unpaid online orders release it after 30 minutes.
-- Old `.html` URLs redirect (301) to the clean URLs.
-- Page content lives in `frontend/content/*.json` (generated from the original static pages), scripts and styles in `frontend/public/assets/`.
-
-## Admin panel
-Open `/admin` (e.g. http://localhost:3000/admin) and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `backend/.env`. The admin has a sidebar, Ctrl+K search, a dashboard, a blog editor (with per-post SEO) and an SEO & metadata manager for every page.
-- **Products:** add, edit, hide, delete, search. New collections can be created from the product form.
-- **Product fields:** add your own fields (Fabric, Care, Occasion...). They appear in the product form and as a section on the product page. Deleting a field removes its values.
-- **Orders:** view and change status (placed, confirmed, shipped, delivered, cancelled).
-- **Import / export:** CSV (Excel or Google Sheets export) or JSON, matched by slug. Download the current catalogue as CSV, edit, import back.
-- **Images:** paste Cloudinary URLs, or set `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` and `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` (unsigned preset) in `frontend/.env.local` to enable the upload button.
-- Changes show on the storefront within about 30 seconds, with no redeploy. The home page shows 4 products per section (new-arrivals, kurtas, co-ords, sarees, sale); other collections appear in Shop all and filters.
-- The sign-in returns a 12-hour session token kept in session storage. Keep `STOREFRONT_ADMIN_KEY` long, random and private.
+## 5. Store details
+Company name, GSTIN, address, phone, delivery days, shipping fee, Cash on Delivery limits, size guides and your own policy texts are in **`backend/store.config.js`**. Change the file and restart the server. What you saved earlier under Admin > Settings still counts until the file says something else.

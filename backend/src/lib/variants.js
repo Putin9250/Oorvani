@@ -3,25 +3,45 @@ export const gridOf = (colours = [], sizes = []) => {
   const cs = colours.length ? colours.map((c) => c.name) : [""], ss = sizes.length ? sizes : [""];
   return cs.flatMap((color) => ss.map((size) => ({ color, size })));
 };
+const n0 = (v) => Math.max(0, Math.floor(Number(v) || 0));
+const keyOf = (v) => (v.color || "") + "\u0000" + (v.size || "");
 export const totalStock = (variants = []) => variants.reduce((s, v) => s + (Number(v.stock) || 0), 0);
 
-/** Builds the full grid. Keeps given numbers; when nothing was given the old single stock is shared out evenly. */
-export function rebuildVariants(colours, sizes, given = [], fallbackTotal = 0) {
-  const grid = gridOf(colours, sizes), have = new Map((given || []).map((v) => [v.color + "\u0000" + v.size, v.stock]));
-  const spread = !(given || []).length, base = Math.floor(Math.max(0, fallbackTotal) / grid.length), extra = Math.max(0, fallbackTotal) % grid.length;
-  return grid.map((g, i) => {
-    const raw = have.get(g.color + "\u0000" + g.size);
-    const stock = raw !== undefined ? raw : spread ? base + (i < extra ? 1 : 0) : 0;
-    return { color: g.color, size: g.size, stock: Math.max(0, Math.floor(Number(stock) || 0)) };
-  });
+/** A readable code for one combination, e.g. NOOR-IVORY-BLOOM-KURTA/IVORY/M. */
+export const skuOf = (slug, color, size) => [slug, color, size].filter(Boolean).map((x) => String(x).toUpperCase().replace(/[^A-Z0-9]+/g, "-")).join("/");
+
+/** Builds the full grid from the numbers given. A combination that was not given counts as sold out. */
+export function rebuildVariants(colours, sizes, given = []) {
+  const have = new Map((given || []).map((v) => [keyOf(v), v.stock]));
+  return gridOf(colours, sizes).map((g) => ({ ...g, stock: n0(have.get(keyOf(g))) }));
 }
 
-/** Adds variants and the matching total stock to a product update (only when colours, sizes or variants are being changed). */
+/**
+ * Adds variants and the matching total to a product update.
+ * When nobody has entered stock per colour and size yet, the product keeps its single total: numbers are never guessed.
+ */
 export function withVariants(set, existing) {
-  if (set.variants === undefined && set.colours === undefined && set.sizes === undefined) return set;
+  if (set.variants === undefined && set.colours === undefined && set.sizes === undefined) {
+    if (set.stock === undefined || !existing?.variants?.length) return set;
+    const { stock, ...rest } = set; // the total always follows the per-size numbers
+    return rest;
+  }
   const colours = set.colours ?? existing?.colours ?? [], sizes = set.sizes ?? existing?.sizes ?? [];
-  const given = set.variants ?? existing?.variants ?? [];
-  const fallback = set.stock ?? existing?.stock ?? 0;
-  const variants = rebuildVariants(colours, sizes, Array.isArray(given) ? given.map((v) => ({ color: String(v.color ?? ""), size: String(v.size ?? ""), stock: v.stock })) : [], fallback);
+  const given = (Array.isArray(set.variants) ? set.variants : existing?.variants ?? []).map((v) => ({ color: String(v.color ?? ""), size: String(v.size ?? ""), stock: v.stock }));
+  if (!given.length) {
+    if (!colours.length && !sizes.length) { const stock = n0(set.stock ?? existing?.stock); return { ...set, variants: [{ color: "", size: "", stock }], stock }; }
+    return { ...set, variants: [], stock: n0(set.stock ?? existing?.stock) };
+  }
+  // A plain product (no options) is edited through its total.
+  if (!colours.length && !sizes.length && set.variants === undefined && set.stock !== undefined) return { ...set, variants: [{ color: "", size: "", stock: n0(set.stock) }], stock: n0(set.stock) };
+  const variants = rebuildVariants(colours, sizes, given);
   return { ...set, variants, stock: totalStock(variants) };
+}
+
+/** Differences between two variant lists, for the stock history. */
+export function variantDiff(before = [], after = []) {
+  const old = new Map(before.map((v) => [keyOf(v), v.stock])), out = [];
+  for (const v of after) { const d = v.stock - (old.get(keyOf(v)) || 0); if (d) out.push({ color: v.color, size: v.size, change: d }); old.delete(keyOf(v)); }
+  for (const [k, s] of old) if (s) { const [color, size] = k.split("\u0000"); out.push({ color, size, change: -s }); }
+  return out;
 }

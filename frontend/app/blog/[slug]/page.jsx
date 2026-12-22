@@ -1,26 +1,16 @@
 import { notFound } from "next/navigation";
 import StaticPage from "../../../lib/StaticPage";
-import { getPage, listKeys, pageMetadata } from "../../../lib/content";
-import { getPost, withSeo } from "../../../lib/cms";
-import { buildPostPage, postMetadata } from "../../../lib/blog";
+import { withSeo } from "../../../lib/api";
+import { allPosts, buildPostPage, findPost, postMetadata } from "../../../lib/blog";
 
-export const revalidate = 30; // posts written in the admin appear within 30 seconds
-const prefix = "blog__";
-
-export function generateStaticParams() {
-  return listKeys(prefix).map((k) => ({ slug: k.slice(prefix.length) }));
-}
+export const revalidate = 30; // scheduled posts appear within 30 seconds of their time
+export const generateStaticParams = async () => (await allPosts()).map((p) => ({ slug: p.slug }));
 export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const post = await getPost(slug);
-  const meta = post ? postMetadata(post) : pageMetadata(getPage(prefix + slug));
-  return withSeo(meta, "/blog/" + slug);
+  const { slug } = await params, post = await findPost(slug);
+  return post ? withSeo(postMetadata(post), "/blog/" + slug) : { title: "Story not found | Oorvani", robots: { index: false } };
 }
 export default async function Page({ params }) {
-  const { slug } = await params;
-  const post = await getPost(slug); // a post saved in the admin wins over a bundled sample with the same slug
-  if (post) return <StaticPage page={await buildPostPage(post)} />;
-  const page = getPage(prefix + slug);
-  if (!page) notFound();
-  return <StaticPage page={page} />;
+  const post = await findPost((await params).slug);
+  if (!post) notFound();
+  return <StaticPage {...await buildPostPage(post)} />;
 }

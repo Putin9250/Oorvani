@@ -3,7 +3,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+backups/
 *.log
-_src_snapshot.tgz
+*.tgz
+_tmpx*/
+_old-static/
 .DS_Store
 Thumbs.db
+_to_delete/

@@ -1,27 +1,26 @@
 import mongoose from "mongoose";
-import { config, missingConfig } from "./config.js";
+import { config, missingConfig, optionalConfig } from "./config.js";
 import { createApp } from "./app.js";
-import { Order } from "./models/Order.js";
-import { releaseStock } from "./routes/orders.js";
+import { sweepPending } from "./lib/orders.js";
+import { flushMail } from "./lib/mail.js";
+import { mainAccountProblem } from "./lib/auth.js";
 
-const miss = missingConfig();
+const miss = missingConfig(), extra = optionalConfig();
 if (miss.length) console.warn(`[config] Missing env vars: ${miss.join(", ")} (see backend/.env.example)`);
+if (extra.length) console.log(`[config] Optional, not set, the shop works without them: ${extra.join("; ")}`);
 if (!config.mongoUrl) { console.error("MONGO_URL is required. Add it to backend/.env"); process.exit(1); }
+const weak = mainAccountProblem();
+// The shop keeps running, but nobody can sign in to the admin of a public site with a weak password.
+if (weak) console.warn(`[admin] ${config.production ? "Sign-in for the main account is OFF" : "This will block admin sign-in once hosted"}: ${weak} Run "npm run admin:hash" and set ADMIN_PASSWORD_HASH.`);
 
-await mongoose.connect(config.mongoUrl);
+await mongoose.connect(config.mongoUrl, { maxPoolSize: 10 });
 console.log("MongoDB connected");
 
-// Releases stock held by online orders that were never paid (abandoned Razorpay checkouts).
-setInterval(async () => {
-  try {
-    const cutoff = new Date(Date.now() - 30 * 60 * 1000);
-    const stale = await Order.find({ payMethod: "online", payStatus: "pending", stockReleased: false, createdAt: { $lt: cutoff } }).limit(50);
-    for (const o of stale) {
-      await releaseStock(o.items);
-      o.stockReleased = true; o.payStatus = "failed"; o.status = "cancelled";
-      await o.save();
-    }
-  } catch (e) { console.error("sweeper", e.message); }
-}, 10 * 60 * 1000).unref();
+// On Render's free plan the server sleeps, so this also runs once right after every wake-up.
+async function chores() {
+  for (const [name, job] of [["pending orders", sweepPending], ["email", flushMail]]) { try { await job(); } catch (e) { console.error(name, e.message); } }
+}
+setTimeout(chores, 5000).unref();
+setInterval(chores, 2 * 60 * 1000).unref();
 
 createApp().listen(config.port, () => console.log(`API listening on http://localhost:${config.port}`));

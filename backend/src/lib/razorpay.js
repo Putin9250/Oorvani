@@ -1,26 +1,39 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { config } from "../config.js";
 
-
-/** Creates a Razorpay order. amountRupees is converted to paise. */
-export async function createRazorpayOrder({ amountRupees, receipt, notes = {} }) {
-  const res = await fetch("https://api.razorpay.com/v1/orders", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Basic " + Buffer.from(`${config.razorpay.keyId}:${config.razorpay.keySecret}`).toString("base64"),
-    },
-    body: JSON.stringify({ amount: Math.round(amountRupees * 100), currency: "INR", receipt, notes }),
+async function call(path, method = "GET", body, headers = {}) {
+  const res = await fetch("https://api.razorpay.com/v1" + path, {
+    method,
+    headers: { "Content-Type": "application/json", Authorization: "Basic " + Buffer.from(`${config.razorpay.keyId}:${config.razorpay.keySecret}`).toString("base64"), ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(20000),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error?.description || "Razorpay order creation failed");
-  return data; // { id, amount, currency, ... }
+  if (!res.ok) { const e = new Error(data?.error?.description || "Razorpay request failed"); e.gateway = res.status; throw e; }
+  return data;
 }
+
+/** Creates a Razorpay order. amountRupees is converted to paise. */
+export const createRazorpayOrder = ({ amountRupees, receipt, notes = {} }) => call("/orders", "POST", { amount: Math.round(amountRupees * 100), currency: "INR", receipt, notes });
+
+/** The successful payment of a Razorpay order, or null. Used when the customer closed the browser before we heard back.
+    If the Razorpay account does not collect money by itself, an approved payment is collected here. */
+export async function findCapturedPayment(rzOrderId) {
+  const r = await call(`/orders/${encodeURIComponent(rzOrderId)}/payments`);
+  const list = r.items || [], done = list.find((p) => p.status === "captured"), ok = !done && list.find((p) => p.status === "authorized");
+  return done || (ok ? call(`/payments/${encodeURIComponent(ok.id)}/capture`, "POST", { amount: ok.amount, currency: ok.currency }) : null);
+}
+export const refundPayment = (paymentId, amountRupees, notes = {}) => call(`/payments/${encodeURIComponent(paymentId)}/refund`, "POST", { amount: Math.round(amountRupees * 100), notes });
+
+const same = (expected, given) => { const a = Buffer.from(expected), b = Buffer.from(String(given || "")); return a.length === b.length && timingSafeEqual(a, b); };
 
 /** Verifies the checkout signature: HMAC_SHA256(order_id|payment_id, key_secret). */
 export function verifySignature({ orderId, paymentId, signature }) {
-  if (!orderId || !paymentId || !signature) return false;
-  const expected = createHmac("sha256", config.razorpay.keySecret).update(`${orderId}|${paymentId}`).digest("hex");
-  const a = Buffer.from(expected), b = Buffer.from(String(signature));
-  return a.length === b.length && timingSafeEqual(a, b);
+  if (typeof orderId !== "string" || typeof paymentId !== "string" || !orderId || !paymentId || !signature || !config.razorpay.keySecret) return false;
+  return same(createHmac("sha256", config.razorpay.keySecret).update(`${orderId}|${paymentId}`).digest("hex"), signature);
+}
+/** Verifies a webhook call against RAZORPAY_WEBHOOK_SECRET. rawBody must be the untouched request body. */
+export function verifyWebhook(rawBody, signature) {
+  if (!config.razorpay.webhookSecret || !rawBody) return false;
+  return same(createHmac("sha256", config.razorpay.webhookSecret).update(rawBody).digest("hex"), signature);
 }

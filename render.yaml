@@ -4,10 +4,11 @@ services:
   - type: web
     name: oorvani-api
     runtime: node
+    plan: free
     rootDir: backend
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api/health
+    healthCheckPath: /api/live
     envVars:
       - { key: NODE_VERSION, value: 22 }
       - { key: MONGO_URL, sync: false }
@@ -15,7 +16,19 @@ services:
       - { key: RAZORPAY_KEY_SECRET, sync: false }
       - { key: STOREFRONT_ADMIN_KEY, sync: false }
       - { key: ADMIN_EMAIL, sync: false }
-      - { key: ADMIN_PASSWORD, sync: false } # use a NEW strong password here, not the local one
+      - { key: ADMIN_PASSWORD_HASH, sync: false } # make it with: npm run admin:hash
+      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
+      - { key: DB_BUDGET_MB, value: 250 }
+      - { key: BREVO_API_KEY, sync: false } # optional, for order emails (or RESEND_API_KEY)
+      - { key: MAIL_FROM, sync: false }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false } # optional: photo upload to Cloudinary, or use the S3_ keys below
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
+      - { key: S3_BUCKET, sync: false }
+      - { key: S3_REGION, sync: false }
+      - { key: S3_ACCESS_KEY_ID, sync: false }
+      - { key: S3_SECRET_ACCESS_KEY, sync: false }
+      - { key: S3_PUBLIC_URL, sync: false }
       - { key: CLERK_ISSUER, sync: false }
       - { key: CLERK_JWT_KEY, sync: false }
       - { key: CORS_ORIGIN, sync: false } # your storefront URL, e.g. https://oorvani-web.onrender.com
@@ -23,6 +36,7 @@ services:
   - type: web
     name: oorvani-web
     runtime: node
+    plan: free
     rootDir: frontend
     buildCommand: npm install && npm run build
     startCommand: npm start

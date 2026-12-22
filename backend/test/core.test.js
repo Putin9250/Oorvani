@@ -44,7 +44,8 @@ test("Address validation", () => {
 test("HTTP: health, admin guard, unknown route", async () => {
   const srv = createApp().listen(0);
   const base = `http://127.0.0.1:${srv.address().port}/api`;
-  assert.equal((await fetch(base + "/health")).status, 200);
+  assert.equal((await fetch(base + "/live")).status, 200);
+  assert.equal((await fetch(base + "/health")).status, 503, "no database here");
   assert.equal((await fetch(base + "/admin/products")).status, 401);
   assert.equal((await fetch(base + "/admin/products", { headers: { "x-admin-key": "wrong" } })).status, 401);
   assert.equal((await fetch(base + "/orders/mine")).status, 401);
@@ -58,23 +59,29 @@ test("Admin email/password login", async () => {
   mod.config.adminEmail = "admin@test.com"; mod.config.adminPassword = "pw-123";
   const { adminLogin } = await import("../src/lib/auth.js");
   assert.equal(await adminLogin("admin@test.com", "bad"), null);
-  const token = await adminLogin(" ADMIN@test.com ", "pw-123");
-  assert.ok(token);
+  assert.ok((await adminLogin(" ADMIN@test.com ", "pw-123")).token);
   const srv = (await import("../src/app.js")).createApp().listen(0);
   const base = `http://127.0.0.1:${srv.address().port}/api/admin`;
-  assert.equal((await fetch(base + "/ping", { headers: { Authorization: "Bearer " + token } })).status, 200);
+  const post = (path, body, headers = {}) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
   assert.equal((await fetch(base + "/ping", { headers: { Authorization: "Bearer x.y.z" } })).status, 401);
   assert.equal((await fetch(base + "/ping", { headers: { "x-admin-key": "test-admin-key" } })).status, 200);
-  const bad = await fetch(base + "/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "admin@test.com", password: "no" }) });
-  assert.equal(bad.status, 401);
-  const good = await fetch(base + "/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "admin@test.com", password: "pw-123" }) });
-  assert.equal(good.status, 200); assert.ok((await good.json()).token);
+  const good = await post("/login", { email: "admin@test.com", password: "pw-123" });
+  assert.equal(good.status, 200);
+  const cookie = good.headers.get("set-cookie");
+  assert.match(cookie, /HttpOnly/i); assert.match(cookie, /SameSite=Strict/i);
+  const me = { cookie: cookie.split(";")[0] };
+  assert.equal((await fetch(base + "/ping", { headers: me })).status, 200);
+  assert.equal((await post("/fields", {}, me)).status, 403, "a cookie alone is not enough to change something");
+  for (let i = 0; i < 5; i++) assert.equal((await post("/login", { email: "admin@test.com", password: "no" })).status, 401);
+  assert.equal((await post("/login", { email: "admin@test.com", password: "no" })).status, 429, "sixth wrong try");
+  mod.config.adminPassword = "changed-now";
+  assert.equal((await fetch(base + "/ping", { headers: me })).status, 401, "a new password signs out old sessions");
   srv.close();
 });
 
 import { sanitizeHtml } from "../src/lib/sanitize.js";
 test("blog HTML is sanitised", () => {
-  const out = sanitizeHtml('<h2 onclick="x()">Hi</h2><script>alert(1)</script><a href="javascript:alert(1)">bad</a><a href="https://a.com">ok</a><img src="x" onerror="y()"><p>a < b</p>');
+  const out = sanitizeHtml('<h2 onclick="x()">Hi</h2><script>alert(1)</script><a href="javascript:alert(1)">bad</a><a href="https://a.com">ok</a><img src="x" onerror="y()"><p>a < b</p><img src=x onerror=alert(1)><scr<script>ipt>alert(1)</script>');
   assert.ok(!/script|onclick|onerror|javascript:/i.test(out), out);
   assert.ok(out.includes('<h2>Hi</h2>') && out.includes('href="https://a.com"') && out.includes("a &lt; b"));
 });
@@ -95,15 +102,43 @@ test("placing an order needs a signed-in customer", async () => {
 });
 
 
-test("Variant stock grid: even split, kept numbers, dropped combinations", async () => {
-  const { rebuildVariants, totalStock, withVariants } = await import("../src/lib/variants.js");
+test("Stock per option: numbers are kept, never guessed", async () => {
+  const { rebuildVariants, withVariants } = await import("../src/lib/variants.js");
   const cols = [{ name: "Ivory" }, { name: "Sage" }], sizes = ["M", "L"];
-  const split = rebuildVariants(cols, sizes, [], 10);
-  assert.equal(split.length, 4); assert.equal(totalStock(split), 10);
-  const kept = rebuildVariants(cols, sizes, [{ color: "Ivory", size: "M", stock: 3 }, { color: "Gone", size: "M", stock: 9 }], 0);
+  const kept = rebuildVariants(cols, sizes, [{ color: "Ivory", size: "M", stock: 3 }, { color: "Gone", size: "M", stock: 9 }]);
   assert.deepEqual(kept.map((v) => v.stock), [3, 0, 0, 0]);
-  assert.deepEqual(rebuildVariants([], [], [], 7), [{ color: "", size: "", stock: 7 }]);
-  const set = withVariants({ colours: cols, variants: [{ color: "Sage", size: "L", stock: 5 }] }, { sizes, stock: 1 });
-  assert.equal(set.stock, 5);
-  assert.equal(withVariants({ active: false }, { stock: 4 }).variants, undefined);
+  assert.equal(withVariants({ colours: cols, variants: [{ color: "Sage", size: "L", stock: 5 }] }, { sizes, stock: 1 }).stock, 5);
+  assert.deepEqual(withVariants({ colours: cols, sizes, stock: 10 }, null).variants, [], "only a total is known");
+  assert.equal(withVariants({ colours: cols, sizes, stock: 10 }, null).stock, 10);
+  assert.deepEqual(withVariants({ colours: [], sizes: [], stock: 7 }, null).variants, [{ color: "", size: "", stock: 7 }]);
+  assert.equal(withVariants({ stock: 99 }, { stock: 5, variants: [{ color: "", size: "M", stock: 5 }] }).stock, undefined, "a total cannot overrule the sizes");
+});
+
+test("Prices: size prices are checked and wrong ones ignored", async () => {
+  const { assertPrices, priceFor } = await import("../src/lib/prices.js");
+  const p = { price: 4490, mrp: 6490, sizePrices: [{ size: "S", price: 111, mrp: 11 }] };
+  assert.throws(() => assertPrices(p), /lower than the selling price/);
+  assert.deepEqual(priceFor(p, "S"), { price: 4490, mrp: 6490 });
+  assert.throws(() => assertPrices({ price: 1000, sizePrices: [{ size: "S", price: 100, mrp: 0 }] }), /confirm/);
+  assertPrices({ price: 1000, sizePrices: [{ size: "S", price: 100, mrp: 0 }] }, true);
+});
+
+test("Passwords: weak ones refused, hashes verified", async () => {
+  const { weakReason, hashPassword, verifyPassword } = await import("../src/lib/passwords.js");
+  for (const w of ["", "short", "Admin@123456789012", "password1234567", "aaaaaaaaaaaaaaaaaa"]) assert.ok(weakReason(w, 16), w);
+  assert.equal(weakReason("violet-Kettle-93-harbour", 16), "");
+  const h = hashPassword("violet-Kettle-93-harbour");
+  assert.ok(verifyPassword("violet-Kettle-93-harbour", h)); assert.ok(!verifyPassword("nope", h));
+});
+
+test("Invoice maths: same state, other state, amount in words", async () => {
+  const { buildLines, inWords, financialYear } = await import("../src/lib/invoice.js");
+  const order = { discount: 100, address: { state: "delhi" }, items: [{ name: "A", price: 1050, qty: 2, gstRate: 5, hsn: "6204" }, { name: "B", price: 1000, qty: 1, gstRate: 12 }] };
+  const same = buildLines(order, { gstin: "07AAAAA0000A1Z5", state: "Delhi" });
+  assert.equal(Math.round((same.taxable + same.tax) * 100) / 100, 3000);
+  assert.equal(Math.round((same.cgst + same.sgst) * 100) / 100, same.tax); assert.equal(same.igst, 0); assert.ok(same.showTax);
+  const other = buildLines(order, { gstin: "27AAAAA0000A1Z5", state: "Maharashtra" });
+  assert.equal(other.igst, other.tax); assert.equal(other.cgst, 0);
+  assert.equal(inWords(123456), "Rupees One Lakh Twenty Three Thousand Four Hundred Fifty Six Only");
+  assert.equal(financialYear(new Date("2027-03-31T18:00:00Z")), "2026-27"); assert.equal(financialYear(new Date("2027-03-31T19:00:00Z")), "2027-28");
 });

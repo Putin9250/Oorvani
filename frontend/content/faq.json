@@ -1,0 +1,8 @@
+{
+ "route": "/faq",
+ "title": "Help & FAQ | Oorvani",
+ "description": "Answers about ordering from Oorvani: payment and Cash on Delivery, delivery and tracking, returns and refunds, choosing a size, and your account.",
+ "robots": "",
+ "jsonld": [],
+ "body": "<section class=\"page help\" id=\"help\" aria-labelledby=\"help-h\"><div class=\"wrap narrow\">\n  <p class=\"eyebrow\">Help</p><h1 id=\"help-h\">How can we help?</h1>\n  <p class=\"lead\">Quick answers about orders, delivery, returns and sizes.</p>\n  {{GROUPS}}\n  <aside class=\"help-more\"><h2>Still need help?</h2><p>Send us a message with your order number, if you have one.</p><p class=\"btn-pair\"><a class=\"btn\" href=\"/contact\">Contact us <svg class=\"arr\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a><a class=\"btn btn-ghost\" href=\"/account\">My orders</a></p></aside>\n</div></section>"
+}

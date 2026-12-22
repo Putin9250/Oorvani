@@ -1,14 +1,5 @@
 import mongoose from "mongoose";
 
-// Images uploaded from the admin panel, stored in MongoDB so no extra service is needed. Served at /api/media/:id.
-const MediaSchema = new mongoose.Schema(
-  {
-    name: { type: String, default: "image" },
-    mime: { type: String, required: true },
-    size: { type: Number, default: 0 },
-    data: { type: Buffer, required: true },
-  },
-  { timestamps: true }
-);
-
-export const Media = mongoose.model("Media", MediaSchema);
+// Photos stored in the database by earlier versions. They stay visible at /api/media/:id, but no new ones are added:
+// photos now go to Cloudinary or S3.
+export const Media = mongoose.model("Media", new mongoose.Schema({ name: String, mime: { type: String, required: true }, size: Number, data: { type: Buffer, required: true } }, { timestamps: true }));

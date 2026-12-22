@@ -1,8 +1,8 @@
-import { SITE_URL } from "../lib/content";
-import { getSettings } from "../lib/cms";
+import { getSettings } from "../lib/api";
+import { SITE_URL } from "../lib/site";
 
+export const revalidate = 300;
 export default async function robots() {
   const s = await getSettings();
-  const disallow = ["/admin", "/checkout", "/account", "/invoice", "/order-confirmation", ...(s.robotsDisallow || [])];
-  return { rules: { userAgent: "*", allow: "/", disallow }, sitemap: `${SITE_URL}/sitemap.xml` };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/checkout", "/account", "/invoice", "/order-confirmation", "/api/", ...(s.robotsDisallow || [])] }, sitemap: `${SITE_URL}/sitemap.xml` };
 }

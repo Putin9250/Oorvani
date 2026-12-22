@@ -1,19 +1,17 @@
-import { getPage, listKeys, SITE_URL } from "../lib/content";
-import { getProducts } from "../lib/shop";
-import { getPosts, getSeoMap } from "../lib/cms";
+import { getSeoMap } from "../lib/api";
+import { allPosts } from "../lib/blog";
+import { getPage, PAGES } from "../lib/content";
+import { getCollections, getProducts } from "../lib/shop";
+import { SITE_URL } from "../lib/site";
 
 export const revalidate = 300;
-
 export default async function sitemap() {
-  const [seo, posts] = await Promise.all([getSeoMap(), getPosts()]);
-  const ok = (path) => !seo[path]?.noindex;
-  const pages = listKeys()
-    .filter((k) => !k.startsWith("product__"))
-    .map((k) => getPage(k))
-    .filter((p) => p && !p.robots.includes("noindex") && ok(p.route))
-    .map((p) => ({ url: SITE_URL + (p.route === "/" ? "" : p.route), changeFrequency: "weekly" }));
-  const products = (await getProducts()).filter((p) => p.active !== false && ok("/product/" + p.slug)).map((p) => ({ url: `${SITE_URL}/product/${p.slug}`, changeFrequency: "weekly" }));
-  const blog = posts.filter((p) => !p.seo?.noindex && ok("/blog/" + p.slug)).map((p) => ({ url: `${SITE_URL}/blog/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "monthly" }));
-  const seen = new Set();
-  return [...pages, ...products, ...blog].filter((e) => !seen.has(e.url) && seen.add(e.url));
+  const [seo, posts, products, cols] = await Promise.all([getSeoMap(), allPosts(), getProducts(), getCollections()]);
+  const list = [
+    ...PAGES.map(getPage).filter((p) => !p.robots.includes("noindex")).map((p) => ({ path: p.route, changeFrequency: "weekly" })),
+    ...cols.map((c) => ({ path: "/collections/" + c.slug, changeFrequency: "weekly" })),
+    ...products.map((p) => ({ path: "/product/" + p.slug, lastModified: p.updatedAt, changeFrequency: "weekly" })),
+    ...posts.filter((p) => !p.seo?.noindex).map((p) => ({ path: "/blog/" + p.slug, lastModified: p.updatedAt || p.publishedAt, changeFrequency: "monthly" })),
+  ];
+  return list.filter((x) => !seo[x.path]?.noindex).map(({ path, ...x }) => ({ url: SITE_URL + (path === "/" ? "" : path), ...x }));
 }

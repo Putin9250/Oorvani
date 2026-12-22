@@ -1,0 +1,76 @@
+/* Oorvani admin: stock of every product on one page, choosing products from a list, and the rows of the home page. */
+(function () {
+  'use strict';
+  var A = window.A, S = A.S, $ = A.$, all = A.all, esc = A.esc, inr = A.inr, api = A.api, pill = A.pill, SEP = '\u0000';
+  var photo = function (p) { return p.images[0] ? '<img src="' + esc(A.imgSrc(p.images[0])) + '" alt="" loading="lazy" draggable="false">' : '<span class="nophoto">No photo</span>' };
+  var options = function (cats, v, first) { return '<option value="">' + first + '</option>' + Object.keys(cats).map(function (k) { return '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(cats[k]) + '</option>' }).join('') };
+  var isIn = function (p, c) { return p.category === c || p.collections.indexOf(c) > -1 }, match = function (p, q) { return !q || (p.name + ' ' + p.slug).toLowerCase().indexOf(q.toLowerCase()) > -1 };
+
+  /* ---------- stock ---------- */
+  var colsOf = function (p) { return p.colours.length ? p.colours.map(function (c) { return c.name }) : [''] }, sizesOf = function (p) { return p.sizes.length ? p.sizes : [''] };
+  A.V.stock = {
+    load: function () { return A.reload('products').then(function () { return A.need('collections') }) },
+    render: function (m) {
+      var f = S.kf = S.kf || { q: '', cat: '', st: '' }, cats = A.cats(), P = A.D.products, edits = {}, err = {}, n = 40, bare = function (p) { return p.sizes.length || p.colours.length };
+      var saved = function (p, k) { var q = k.split(SEP), v = p.variants.filter(function (x) { return x.color === q[0] && x.size === q[1] })[0]; return v ? v.stock : bare(p) ? '' : p.stock }, val = function (p, k) { var e = edits[p.slug]; return e && e[k] !== undefined ? e[k] : saved(p, k) };
+      var keys = function (p) { var o = []; colsOf(p).forEach(function (c) { sizesOf(p).forEach(function (z) { o.push(c + SEP + z) }) }); return o }, open = function (p) { return keys(p).some(function (k) { return saved(p, k) === '' }) }, count = function () { return Object.keys(edits).length };
+      var uncounted = P.filter(function (p) { return p.active && open(p) }).length;
+      m.innerHTML = '<div class="head shead"><h2>Stock</h2><button class="btn" id="ks" disabled>Save changes</button></div><p class="muted">Type how many pieces you really have. Every box needs a number: 0 means sold out. Orders take pieces away by themselves, and cancelled orders put them back.</p>' + (uncounted ? '<div class="acard alert"><b>' + uncounted + ' product' + (uncounted === 1 ? ' has' : 's have') + ' no number per size yet.</b> Customers can order a size you do not have. <button class="lnk" id="ku">Show ' + (uncounted === 1 ? 'it' : 'them') + '</button></div>' : '') +
+        '<div class="filters"><input type="search" id="kq" placeholder="Product name" aria-label="Search products" value="' + esc(f.q) + '"><select id="kc" aria-label="Collection">' + options(cats, f.cat, 'Every collection') + '</select><select id="kt" aria-label="Show">' + [['', 'Everything'], ['open', 'Not counted yet'], ['low', 'Low or sold out']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === f.st ? ' selected' : '') + '>' + x[1] + '</option>' }).join('') + '</select></div><div id="kl"></div>';
+      function table(p) {
+        return '<div class="stkw"><table class="stkt"><thead><tr>' + (p.colours.length ? '<th>Colour</th>' : '') + sizesOf(p).map(function (z) { return '<th>' + (z ? esc(z) : 'Pieces') + '</th>' }).join('') + '</tr></thead><tbody>' + colsOf(p).map(function (c) { var h = (p.colours.filter(function (x) { return x.name === c })[0] || {}).hex; return '<tr>' + (c ? '<th><i class="dot" style="background:' + esc(h) + '"></i>' + esc(c) + '</th>' : '') + sizesOf(p).map(function (z) { var k = c + SEP + z, v = val(p, k); return '<td><input type="number" min="0" inputmode="numeric" data-p="' + esc(p.slug) + '" data-c="' + esc(c) + '" data-z="' + esc(z) + '" value="' + v + '" class="' + (v === '' ? 'need' : '') + (edits[p.slug] && edits[p.slug][k] !== undefined ? ' chg' : '') + '" aria-label="Pieces of ' + esc([p.name, c, z].filter(Boolean).join(', ')) + '"></td>' }).join('') + '</tr>' }).join('') + '</tbody></table></div>';
+      }
+      function rows() {
+        var l = P.filter(function (p) { return match(p, f.q) && (!f.cat || isIn(p, f.cat)) && (!f.st || (f.st === 'open' ? open(p) : p.variants.length ? p.variants.some(function (v) { return v.stock <= 5 }) : p.stock <= 5)) });
+        $('kl').innerHTML = l.slice(0, n).map(function (p) { return '<article class="acard krow" data-row="' + esc(p.slug) + '"><div class="kimg">' + photo(p) + '</div><div class="kname"><button class="lnk" data-e="' + esc(p.slug) + '">' + esc(p.name) + '</button><div class="muted sm">' + p.stock + ' in stock' + (p.active ? '' : ' ' + pill('Hidden', 'off')) + '</div>' + (open(p) ? pill('Not counted yet', 'off') + ' <button class="lnk sm" data-zero="' + esc(p.slug) + '">Put 0 in the empty boxes</button>' : '') + '</div><div class="kgrid">' + table(p) + '<p class="bad" role="alert">' + esc(err[p.slug]) + '</p></div></article>' }).join('') + (l.length > n ? '<button class="btn alt" id="kn">Show more (' + (l.length - n) + ')</button>' : '') || '<div class="acard muted">No products match.</div>';
+        all('[data-p]', $('kl')).forEach(function (i) { i.oninput = function () { set(i.dataset.p, i.dataset.c + SEP + i.dataset.z, i.value === '' ? '' : Math.max(0, Math.floor(+i.value || 0))); i.classList.toggle('need', i.value === ''); i.classList.add('chg'); if (err[i.dataset.p]) { delete err[i.dataset.p]; i.closest('.krow').querySelector('[role=alert]').textContent = '' } }; i.onfocus = function () { i.select() } });
+        all('[data-e]', $('kl')).forEach(function (b) { b.onclick = function () { A.leave(function () { A.go('products', function () { A.editProduct(by(b.dataset.e)) }) }) } });
+        all('[data-zero]', $('kl')).forEach(function (b) { b.onclick = function () { var p = by(b.dataset.zero); keys(p).forEach(function (k) { if (val(p, k) === '') set(p.slug, k, 0) }); rows() } }); if ($('kn')) $('kn').onclick = function () { n += 40; rows() };
+      }
+      var by = function (s) { return A.D.products.filter(function (p) { return p.slug === s })[0] };
+      function set(s, k, v) { var p = by(s), e = edits[s] = edits[s] || {}; if (v === saved(p, k)) delete e[k]; else e[k] = v; if (!Object.keys(e).length) delete edits[s]; bar() }
+      function bar() { $('ks').disabled = !count(); $('ks').textContent = count() ? 'Save ' + count() + ' product' + (count() === 1 ? '' : 's') : 'Save changes' }
+      rows(); A.unsaved = function () { return count() > 0 };
+      $('kq').oninput = function () { f.q = this.value; rows() }; $('kc').onchange = function () { f.cat = this.value; rows() }; $('kt').onchange = function () { f.st = this.value; rows() }; if ($('ku')) $('ku').onclick = function () { f.st = 'open'; f.q = f.cat = ''; $('kt').value = 'open'; $('kq').value = $('kc').value = ''; rows() };
+      $('ks').onclick = function () {
+        var todo = Object.keys(edits), done = 0, b = this; err = {}; todo.forEach(function (s) { if (keys(by(s)).some(function (k) { return val(by(s), k) === '' })) err[s] = 'Fill in every box of this product. Type 0 where there are none.' }); b.disabled = true; b.textContent = 'Saving...';
+        todo.filter(function (s) { return !err[s] }).reduce(function (chain, s) { return chain.then(function () {
+          var p = by(s); return api('/products/' + s, 'PUT', { variants: keys(p).map(function (k) { var q = k.split(SEP); return { color: q[0], size: q[1], stock: val(p, k) } }), stockSeen: p.stock }).then(function (x) { p.variants = x.variants; p.stock = x.stock; delete edits[s]; done++ }).catch(function (e) { err[s] = e.status === 409 ? 'An order changed this stock a moment ago. Open this page again and re-enter the numbers.' : e.message });
+        }) }, Promise.resolve()).then(function () { if (done) A.publish(); bar(); rows(); var bad = Object.keys(err).length; if (done) A.toast('Stock of ' + done + ' product' + (done === 1 ? '' : 's') + ' saved'); if (bad) { A.toast(bad + ' product' + (bad === 1 ? ' was' : 's were') + ' not saved. The reason is shown beside it.', true); var r = $('kl').querySelector('[data-row="' + Object.keys(err)[0] + '"]'); if (r) r.scrollIntoView({ block: 'center' }) } });
+      };
+    }
+  };
+
+  /* ---------- choosing products: tick them in a list with photos ----------
+     o: title, hint, chosen (slugs), max, cat (collection shown first), fixed (slugs that always stay). done(slugs) is called with the new choice, in the order they were ticked. */
+  A.pickProducts = function (o, done) {
+    var pick = o.chosen.slice(), fixed = o.fixed || [], max = o.max || Infinity, f = { q: '', cat: o.cat && A.D.products.some(function (p) { return p.active && isIn(p, o.cat) }) ? o.cat : '', on: false };
+    var M = A.modal(o.title, '<form id="pkf"><p class="muted">' + esc(o.hint) + '</p><div class="filters"><input type="search" id="pkq" placeholder="Search products" aria-label="Search products"><select id="pkc" aria-label="Collection">' + options(A.cats(), f.cat, 'Every collection') + '</select><label class="row chkline"><input type="checkbox" id="pko"> Only chosen</label></div><div class="pick" id="pkl"></div><div class="stick"><b id="pkn" class="grow" role="status"></b><button type="button" class="btn alt" id="pkx">Clear</button><button class="btn">Use these products</button></div></form>', { form: true });
+    function draw() {
+      var full = pick.length >= max, l = A.D.products.filter(function (p) { var on = pick.indexOf(p.slug) > -1 || fixed.indexOf(p.slug) > -1; return (p.active || on) && match(p, f.q) && (!f.cat || isIn(p, f.cat) || (f.on && on)) && (!f.on || on) });
+      $('pkl').innerHTML = l.map(function (p) { var at = pick.indexOf(p.slug), fx = fixed.indexOf(p.slug) > -1, out = p.stock < 1; return '<button type="button" class="ptile' + (at > -1 || fx ? ' on' : '') + '" data-s="' + esc(p.slug) + '" aria-pressed="' + (at > -1 || fx) + '"' + (fx || (full && at < 0) ? ' disabled' : '') + '><span class="pimg">' + photo(p) + (at > -1 ? '<b class="no">' + (max < Infinity ? at + 1 : '\u2713') + '</b>' : fx ? '<b class="no">\u2713</b>' : '') + '</span><span class="pn">' + esc(p.name) + '</span><small>' + inr(p.price) + (fx ? ' \u00B7 main collection' : !p.active ? ' \u00B7 hidden' : out ? ' \u00B7 sold out' : '') + '</small></button>' }).join('') || '<p class="muted">No products match.</p>';
+      $('pkn').textContent = max < Infinity ? pick.length + ' of ' + max + ' chosen' + (full ? '. That is the most this section can show' : '') : pick.length + fixed.length + ' chosen'; $('pkx').disabled = !pick.length;
+      all('[data-s]', $('pkl')).forEach(function (b) { b.onclick = function () { var i = pick.indexOf(b.dataset.s); if (i > -1) pick.splice(i, 1); else pick.push(b.dataset.s); M.touch(); draw(); var a = $('pkl').querySelector('[data-s="' + b.dataset.s + '"]'); if (a) a.focus({ preventScroll: true }) } });
+    }
+    draw(); $('pkq').oninput = function (e) { e.stopPropagation(); f.q = this.value; draw() }; $('pkc').onchange = function () { f.cat = this.value; draw() }; $('pko').onchange = function () { f.on = this.checked; draw() }; $('pkx').onclick = function () { pick = []; M.touch(); draw() };
+    $('pkf').onsubmit = function (e) { e.preventDefault(); M.close(); done(pick) };
+  };
+
+  /* ---------- home page ---------- */
+  A.V.home = {
+    load: function () { return A.need('products', 'collections').then(function () { return api('/home') }) },
+    render: function (m, r) {
+      var H = r.home, max = r.limit, cats = A.cats(), by = {}; A.D.products.forEach(function (p) { by[p.slug] = p });
+      m.innerHTML = '<div class="head"><h2>Home page</h2><a class="btn alt" href="/" target="_blank">View home page</a></div><p class="muted">Choose which products each section of the home page shows, up to ' + max + ' in each. Rows of 4 look best. When you choose none, the section shows the first 4 products of its collection. Changes are saved at once.</p>' + Object.keys(H).map(function (k) { return '<section class="acard hsec" data-sec="' + k + '"></section>' }).join('');
+      Object.keys(H).forEach(draw);
+      function save(k, msg) { var b = {}; b[k] = H[k]; draw(k); return api('/home', 'PUT', b).then(function (x) { H[k].on = x.home[k].on; H[k].items = x.home[k].items; /* the same object: the buttons on the page hold on to it */ A.publish(); if (msg) A.toast(msg) }).catch(function (e) { A.fail(e); A.show() }) }
+      function draw(k) {
+        var s = H[k], box = m.querySelector('[data-sec="' + k + '"]'), own = s.items.length > 0, live = A.D.products.filter(function (p) { return p.active && p.images.length && isIn(p, k) }), show = own ? s.items.map(function (x) { return by[x] }).filter(Boolean) : live.slice(0, 4);
+        box.innerHTML = '<div class="head"><div><h3>' + esc(cats[k]) + '</h3><span class="muted">' + (!live.length ? 'This collection has no live products, so the section is not shown.' : !s.on ? 'Switched off.' : own ? 'Chosen by you: ' + s.items.length + ' of ' + max : 'Automatic: the first ' + show.length + ' of the collection') + '</span></div><label class="row chkline"><input type="checkbox" data-on' + (s.on ? ' checked' : '') + '> Show on the home page</label></div><div class="hrow' + (own ? '' : ' auto') + (s.on ? '' : ' dim') + '">' + show.map(function (p, i) { return '<div class="hcard"><div class="pimg">' + photo(p) + (own ? '<button type="button" class="grip" aria-label="' + esc(p.name) + ', place ' + (i + 1) + ' of ' + show.length + '. Drag to move it, or use the arrow keys">' + A.GRIP + '</button><button type="button" class="rm" data-r="' + i + '" aria-label="Remove ' + esc(p.name) + '">\u00D7</button>' : '') + '</div><span class="pn">' + esc(p.name) + '</span>' + (!p.active ? pill('Hidden, not shown', 'off') : p.stock < 1 ? pill('Sold out', 'off') : '') + '</div>' }).join('') + '</div><div class="row"><button type="button" class="btn" data-pick>' + (own ? 'Change products' : 'Choose products') + '</button>' + (own ? '<button type="button" class="btn alt" data-auto>Back to automatic</button>' : '') + '</div>';
+        box.querySelector('[data-on]').onchange = function () { s.on = this.checked; save(k, cats[k] + (s.on ? ' is shown on the home page' : ' is hidden from the home page')) };
+        box.querySelector('[data-pick]').onclick = function () { A.pickProducts({ title: cats[k] + ' on the home page', hint: 'Tick up to ' + max + ' products. They appear in the order you tick them, and you can drag them afterwards.', chosen: s.items.filter(function (x) { return by[x] }), max: max, cat: k }, function (x) { s.items = x; save(k, x.length ? x.length + ' products chosen for ' + cats[k] : cats[k] + ' is automatic again') }) };
+        if (own) { box.querySelector('[data-auto]').onclick = function () { s.items = []; save(k, cats[k] + ' is automatic again') }; all('[data-r]', box).forEach(function (b) { b.onclick = function () { s.items.splice(+b.dataset.r, 1); save(k) } }); A.sortable(box.querySelector('.hrow'), '.hcard', function (a, b) { s.items.splice(b, 0, s.items.splice(a, 1)[0]); save(k) }) }
+      }
+    }
+  };
+})();

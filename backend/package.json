@@ -4,12 +4,18 @@
   "private": true,
   "type": "module",
   "main": "src/server.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "start": "node --env-file-if-exists=.env src/server.js",
     "seed": "node --env-file-if-exists=.env src/seed.js",
-    "test": "node --test"
+    "admin:hash": "node scripts/admin-hash.js",
+    "check:prices": "node --env-file-if-exists=.env scripts/check-prices.js",
+    "fix:data": "node --env-file-if-exists=.env scripts/fix-catalogue.js",
+    "fix:data:apply": "node --env-file-if-exists=.env scripts/fix-catalogue.js --apply",
+    "test": "node --test --test-concurrency=1"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -17,6 +23,6 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "jose": "^5.9.6",
-    "mongoose": "^8.9.0"
+    "mongoose": "^9.13.6"
   }
 }

@@ -1,9 +1,0 @@
-node_modules/
-.next/
-.env
-.env.*
-!.env.example
-*.log
-_src_snapshot.tgz
-.DS_Store
-Thumbs.db
