@@ -21,7 +21,8 @@ const r = Router();
 
 /* ---------- sign-in ---------- */
 // Five wrong tries in 15 minutes, counted per address and per email. Successful sign-ins are not counted.
-const tries = (keyGenerator) => rateLimit({ windowMs: 15 * 60_000, limit: 5, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { error: "Too many attempts. Please wait 15 minutes and try again." }, ...(keyGenerator ? { keyGenerator } : {}) });
+// With ALLOW_WEAK_ADMIN=1 (testing) the limit is 100, so trying from several devices does not lock anyone out.
+const tries = (keyGenerator) => rateLimit({ windowMs: 15 * 60_000, limit: config.allowWeakAdmin ? 100 : 5, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { error: "Too many attempts. Please wait 15 minutes and try again." }, ...(keyGenerator ? { keyGenerator } : {}) });
 r.post("/login", tries(), tries((req) => "email:" + str(req.body?.email, 120).toLowerCase()), h(async (req, res) => {
   const email = str(req.body.email, 120).toLowerCase(), problem = config.production && email === config.adminEmail && mainAccountProblem();
   if (problem) { console.error("[admin] sign-in is off for the main account: " + problem); throw httpError(403, "Admin sign-in is switched off until a stronger password is set on the server."); }
