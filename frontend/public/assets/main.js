@@ -273,7 +273,7 @@
       if (n !== null && qty > Math.max(1, n)) { qty = Math.max(1, Math.min(10, n)); $('pdp-qty').textContent = qty }
     };
     /* photos: swipe, arrows, small photos and dots stay in step */
-    /* photos: swipe, arrows, small photos and dots stay in step. Picking a colour shows that colour's photos and the general ones. */
+    /* photos: swipe, arrows, small photos and dots stay in step. With no colour picked only the general photos show; picking a colour shows that colour's photos. */
     var track = $('g-track'), slides = [].slice.call(track.children), vis = slides.slice(), cur = 0, prevB = document.querySelector('.g-arrow.prev'), nextB = document.querySelector('.g-arrow.next'), at = function (el) { return slides.indexOf(el) };
     var go = function (i, smooth) { i = Math.max(0, Math.min(vis.length - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: smooth === false ? 'auto' : 'smooth' }) };
     var mark = function (i) { cur = i; var k = at(vis[i]); all('[data-thumb],[data-dot]').forEach(function (x) { x.classList.toggle('on', +(x.dataset.thumb || x.dataset.dot) === k) }); prevB.disabled = i <= 0; nextB.disabled = i >= vis.length - 1 };
@@ -283,11 +283,14 @@
     window.addEventListener('resize', function () { go(cur, false) }); mark(0);
     var own = slides.some(function (s) { return s.dataset.colour });
     function forColour(c) {
-      if (!own) return; var mine = slides.filter(function (s) { return s.dataset.colour === c }); vis = slides.filter(function (s) { return !c || !s.dataset.colour || s.dataset.colour === c }); if (mine.length) vis = mine.concat(vis.filter(function (s) { return mine.indexOf(s) < 0 }));
+      if (!own) return; var general = slides.filter(function (s) { return !s.dataset.colour }), mine = slides.filter(function (s) { return c && s.dataset.colour === c });
+      /* a product with only one colour has it picked already, so its general photos stay too */
+      vis = mine.length ? (P.col.length === 1 ? general.concat(mine) : mine) : general; if (!vis.length) vis = slides.slice();
       slides.forEach(function (s, k) { var on = vis.indexOf(s) > -1; s.hidden = !on; all('[data-thumb="' + k + '"],[data-dot="' + k + '"]').forEach(function (x) { x.hidden = !on }) });
       vis.forEach(function (s) { track.appendChild(s) });
       vis.forEach(function (s) { var k = at(s); all('[data-thumb="' + k + '"]').forEach(function (x) { x.parentNode.appendChild(x) }); all('[data-dot="' + k + '"]').forEach(function (x) { x.parentNode.appendChild(x) }) });
       track.scrollTo({ left: 0, behavior: 'auto' }); mark(0);
+      prevB.hidden = nextB.hidden = vis.length < 2; var dotBox = document.querySelector('.g-dots'); if (dotBox) dotBox.hidden = vis.length < 2;
     }
     all('[data-color]').forEach(function (b) { b.addEventListener('click', function () { pick('color', b.dataset.color); say(''); refresh(); forColour(sel.color) }) });
     all('[data-size]').forEach(function (b) { b.addEventListener('click', function () { pick('size', b.dataset.size); say(''); refresh() }) });
@@ -316,7 +319,7 @@
     var openLb = function () { show(cur); lb.classList.remove('z'); lb.showModal() };
     gm.addEventListener('click', function (e) { if (!e.target.closest('.g-arrow,.g-dots')) openLb() });
     lbi.addEventListener('click', function (e) { if (lb.classList.toggle('z')) { var r = lbi.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; requestAnimationFrame(function () { stage.scrollLeft = fx * stage.scrollWidth - stage.clientWidth / 2; stage.scrollTop = fy * stage.scrollHeight - stage.clientHeight / 2 }) } });
-    if (P.col.length === 1) { pick('color', P.col[0].n); forColour(P.col[0].n) } if (P.sz.length === 1) pick('size', P.sz[0]);
+    if (P.col.length === 1) pick('color', P.col[0].n); forColour(sel.color); if (P.sz.length === 1) pick('size', P.sz[0]);
     refresh(); fresh([P.id]).then(function (d) { if (d) { refresh(); renderBag() } });
     if (F.recentlyViewed) { var rec = load('oorvani_recent', []).filter(function (x) { return x !== P.id && BY[x] }); if (rec.length && $('recent')) { $('recent-list').innerHTML = rec.slice(0, 4).map(function (x) { return card(BY[x]) }).join(''); $('recent').hidden = false; syncHearts() } save('oorvani_recent', [P.id].concat(rec).slice(0, 8)) }
     track_('view_item', [{ id: P.id, qty: 1 }]);

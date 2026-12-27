@@ -118,9 +118,11 @@ function sizeGuide(p, s) {
 
 function pdpMain(p, related, fields, s, rv) {
   const im = p.images, meta = (u) => (p.imageMeta || []).find((m) => m.url === u) || {}, alt = (u, k) => meta(u).alt || `${p.name}${meta(u).colour ? " in " + meta(u).colour : ""}, photo ${k + 1}`;
-  const thumbs = im.map((u, k) => `<button type="button" class="${k ? "" : "on"}" data-thumb="${k}" aria-label="View photo ${k + 1}">${imgTag(u, { sizes: "84px", max: 220 })}</button>`).join("");
-  const slides = im.map((u, k) => `<div class="g-slide" data-colour="${esc(meta(u).colour || "")}">${imgTag(u, { alt: alt(u, k), sizes: "(max-width:900px) 100vw, 520px", eager: !k, attrs: `data-full="${esc(sized(u, 1600))}"`, max: 1200 })}</div>`).join("");
-  const dots = im.length > 1 ? im.map((_, k) => `<button type="button" class="${k ? "" : "on"}" data-dot="${k}" aria-label="Go to photo ${k + 1}"></button>`).join("") : "";
+  /* before a colour is picked only the general photos show (all of them when there are none) */
+  const general = im.some((u) => !meta(u).colour), off = (u) => (general && meta(u).colour && (p.colours || []).length > 1 ? " hidden" : ""), first = Math.max(0, im.findIndex((u) => !off(u)));
+  const thumbs = im.map((u, k) => `<button type="button" class="${k === first ? "on" : ""}" data-thumb="${k}"${off(u)} aria-label="View photo ${k + 1}">${imgTag(u, { sizes: "84px", max: 220 })}</button>`).join("");
+  const slides = im.map((u, k) => `<div class="g-slide" data-colour="${esc(meta(u).colour || "")}"${off(u)}>${imgTag(u, { alt: alt(u, k), sizes: "(max-width:900px) 100vw, 520px", eager: k === first, attrs: `data-full="${esc(sized(u, 1600))}"`, max: 1200 })}</div>`).join("");
+  const dots = im.length > 1 ? im.map((u, k) => `<button type="button" class="${k === first ? "on" : ""}" data-dot="${k}"${off(u)} aria-label="Go to photo ${k + 1}"></button>`).join("") : "";
   const sizeList = sizesOf(p), [guideBtn, guide] = sizeGuide(p, s);
   const colours = (p.colours || []).length ? `<div class="opt"><div class="opt-label">Colour: <b id="sel-color">Select</b></div><div class="swatches" role="radiogroup" aria-label="Colour">${p.colours.map((c) => `<button type="button" class="swatch" role="radio" aria-checked="false" data-color="${esc(c.name)}" style="--c:${esc(c.hex)}" aria-label="${esc(c.name)}" title="${esc(c.name)}"></button>`).join("")}</div></div>` : "";
   const sizes = sizeList.length ? `<div class="opt"><div class="opt-label">Size: <b id="sel-size">Select</b>${guideBtn}</div><div class="sizes" role="radiogroup" aria-label="Size">${sizeList.map((x) => `<button type="button" class="size" role="radio" aria-checked="false" data-size="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>` : "";
