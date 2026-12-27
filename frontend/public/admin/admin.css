@@ -274,3 +274,4 @@ body:has(.adm dialog[open]){overflow:hidden}
 /* photos of one colour, under its row */
 .adm .cph{margin:0 0 14px 36px;padding:10px 12px;border-left:3px solid #ece7f6;background:#faf8f4;border-radius:0 10px 10px 0}.adm .cph .hint{margin:0 0 6px}.adm .ph.sm .pcard{width:84px}.adm .ph.sm .pt{width:84px;height:108px}.adm .cph textarea{min-height:38px;resize:vertical}.adm .cph .dropz{margin:8px 0 0;padding:10px}
 @media(max-width:700px){.adm .cph{margin-left:0}}
+.adm .imp-steps{margin:6px 0 12px;padding-left:20px;display:grid;gap:4px;line-height:1.5}.adm ul.imp-steps{list-style:disc}.adm ol.imp-steps{list-style:decimal}.adm #im_f{margin-bottom:12px}.adm .alert .imp-steps{margin-bottom:0}
