@@ -47,12 +47,12 @@ const wrap = (title, body, foot = "") => `<div style="background:#F4EFE6;padding
 const button = (href, label) => `<p style="margin:20px 0"><a href="${e(href)}" style="background:#A9360A;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:99px;display:inline-block">${e(label)}</a></p>`;
 const items = (o) => `<table style="width:100%;border-collapse:collapse;font-size:14px">${o.items.map((i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${e(i.name)}${i.color || i.size ? `<br><small>${e([i.color, i.size && "Size " + i.size].filter(Boolean).join(" · "))}</small>` : ""} × ${i.qty}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">${inr(i.price * i.qty)}</td></tr>`).join("")}<tr><td style="padding:10px 0;font-weight:700">Total</td><td style="padding:10px 0;font-weight:700;text-align:right">${inr(o.total)}</td></tr></table>`;
 const T = {
-  placed: (o) => ["We have your order " + o.orderId, `<p>Hello ${e(o.address.name)}, thank you for your order. ${o.payMethod === "cod" ? `Please keep ${inr(o.total)} ready to pay on delivery.` : "Your payment has been received."}</p>${items(o)}`],
+  placed: (o) => ["We have your order " + o.orderId, `<p>Hello ${e(o.address.name)}, thank you for your order. ${o.payMethod === "cod" ? `Please keep ${inr(o.total)} ready to pay on delivery.` : `Your payment has been received.${o.razorpay?.paymentId ? ` Payment ID: <b>${e(o.razorpay.paymentId)}</b>` : ""}`}</p>${items(o)}`],
   payment_failed: (o) => ["Your payment did not go through", `<p>Hello ${e(o.address.name)}, order ${e(o.orderId)} was not paid, so we have cancelled it and returned the pieces to stock. If money left your account, your bank normally returns it by itself; reply to this email if it does not.</p>`],
   shipped: (o) => ["Your order is on its way", `<p>Hello ${e(o.address.name)}, order ${e(o.orderId)} has been handed to ${e(o.tracking?.courier)}.</p><p>Tracking number: <b>${e(o.tracking?.number)}</b></p>${o.tracking?.url ? button(o.tracking.url, "Track the parcel") : ""}`],
   delivered: (o) => ["Your order has been delivered", `<p>Hello ${e(o.address.name)}, order ${e(o.orderId)} is marked as delivered. We hope you love it. If something is not right, you can ask for a return or exchange from your account.</p>`],
   cancelled: (o) => ["Your order has been cancelled", `<p>Hello ${e(o.address.name)}, order ${e(o.orderId)} has been cancelled.${o.cancelReason ? " Reason: " + e(o.cancelReason) + "." : ""}</p>`],
-  refunded: (o, x) => ["Your refund is on its way", `<p>Hello ${e(o.address.name)}, we have started a refund of <b>${inr(x.amount)}</b> for order ${e(o.orderId)}. Your bank may take a few days to show it.</p>`],
+  refunded: (o, x) => ["Your refund is on its way", `<p>Hello ${e(o.address.name)}, we have started a refund of <b>${inr(x.amount)}</b> for order ${e(o.orderId)}. Your bank may take a few days to show it.${x.ref ? ` Refund reference: <b>${e(x.ref)}</b>` : ""}</p>`],
 };
 /** Sends one order email to the customer. */
 export async function orderMail(type, order, extra = {}) {
@@ -65,7 +65,7 @@ export async function storeMail(subject, bodyHtml, type, orderId = "", replyTo =
   const to = config.mail.notify || (await getSettings()).store.email;
   await queueMail({ to, subject, type, orderId, replyTo, html: wrap(e(subject), bodyHtml) });
 }
-export const newOrderMail = (o) => storeMail(`New order ${o.orderId}: ${inr(o.total)} (${o.payMethod === "cod" ? "COD" : "paid online"})`, `<p>${e(o.address.name)}, ${e(o.address.phone)}, ${e(o.address.city)} ${e(o.address.pin)}</p>${items(o)}${button(config.webUrl + "/admin#/orders", "Open orders")}`, "store_new_order", o.orderId);
+export const newOrderMail = (o) => storeMail(`New order ${o.orderId}: ${inr(o.total)} (${o.payMethod === "cod" ? "COD" : "paid online"})`, `<p>${e(o.address.name)}, ${e(o.address.phone)}, ${e(o.address.city)} ${e(o.address.pin)}</p>${o.razorpay?.paymentId ? `<p>Razorpay payment ID: ${e(o.razorpay.paymentId)}</p>` : ""}${items(o)}${button(config.webUrl + "/admin#/orders", "Open orders")}`, "store_new_order", o.orderId);
 export const plainMail = (to, subject, html, type) => queueMail({ to, subject: subject + " | Oorvani", type, html: wrap(e(subject), html) });
 
 const sign = (email) => createHmac("sha256", "unsubscribe:" + config.adminKey).update(email).digest("base64url").slice(0, 32);

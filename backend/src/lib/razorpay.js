@@ -23,6 +23,13 @@ export async function findCapturedPayment(rzOrderId) {
   const list = r.items || [], done = list.find((p) => p.status === "captured"), ok = !done && list.find((p) => p.status === "authorized");
   return done || (ok ? call(`/payments/${encodeURIComponent(ok.id)}/capture`, "POST", { amount: ok.amount, currency: ok.currency }) : null);
 }
+export const getPayment = (id) => call(`/payments/${encodeURIComponent(id)}`);
+/** How a customer paid, in words: { method: "UPI", detail: "asha@okhdfc" } or { method: "Card", detail: "Visa credit •••• 1111" }. */
+export function payWay(p = {}) {
+  const method = { upi: "UPI", card: "Card", netbanking: "Net banking", wallet: "Wallet", emi: "EMI", paylater: "Pay later", cardless_emi: "Cardless EMI", bank_transfer: "Bank transfer" }[p.method] || String(p.method || "");
+  const c = p.card || {}, detail = p.method === "upi" ? p.vpa || p.upi?.vpa || "" : p.method === "card" || p.method === "emi" ? [c.network, c.type, c.last4 && "•••• " + c.last4].filter(Boolean).join(" ") : p.method === "netbanking" ? p.bank || "" : p.method === "wallet" ? p.wallet || "" : "";
+  return { method: method.slice(0, 30), detail: String(detail).slice(0, 80) };
+}
 export const refundPayment = (paymentId, amountRupees, notes = {}) => call(`/payments/${encodeURIComponent(paymentId)}/refund`, "POST", { amount: Math.round(amountRupees * 100), notes });
 
 const same = (expected, given) => { const a = Buffer.from(expected), b = Buffer.from(String(given || "")); return a.length === b.length && timingSafeEqual(a, b); };

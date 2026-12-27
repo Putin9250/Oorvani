@@ -151,3 +151,15 @@ test("Invoice maths: same state, other state, amount in words", async () => {
   assert.equal(inWords(123456), "Rupees One Lakh Twenty Three Thousand Four Hundred Fifty Six Only");
   assert.equal(financialYear(new Date("2027-03-31T18:00:00Z")), "2026-27"); assert.equal(financialYear(new Date("2027-03-31T19:00:00Z")), "2027-28");
 });
+
+test("payments: how the customer paid is put in words, and customers see their own payment ID and refund reference", async () => {
+  const { payWay } = await import("../src/lib/razorpay.js"), { customerView } = await import("../src/lib/orders.js");
+  assert.deepEqual(payWay({ method: "upi", vpa: "asha@okhdfc" }), { method: "UPI", detail: "asha@okhdfc" });
+  assert.deepEqual(payWay({ method: "card", card: { network: "Visa", type: "credit", last4: "1111" } }), { method: "Card", detail: "Visa credit •••• 1111" });
+  assert.deepEqual(payWay({ method: "netbanking", bank: "HDFC" }), { method: "Net banking", detail: "HDFC" });
+  const v = customerView({ orderId: "OV1", status: "cancelled", payMethod: "online", payStatus: "paid", items: [], total: 500, razorpay: { orderId: "order_1", paymentId: "pay_1", method: "UPI", detail: "a@b" }, refunds: [{ refundId: "rfnd_9", amount: 500, method: "razorpay", status: "processed", by: "owner", note: "secret" }, { refundId: "uuid-x", amount: 1, method: "manual", status: "processed" }], notes: [{ text: "team only" }] });
+  assert.deepEqual(v.payment, { id: "pay_1", method: "UPI", detail: "a@b" });
+  assert.equal(v.razorpay, undefined); assert.equal(v.notes, undefined);
+  assert.deepEqual(v.refunds.map((r) => r.ref), ["rfnd_9", ""]); assert.equal(v.refunds[0].note, undefined);
+  assert.equal(customerView({ orderId: "OV2", payMethod: "cod", payStatus: "cod", items: [], total: 1 }).payment, undefined);
+});

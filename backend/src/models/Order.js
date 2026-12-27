@@ -25,7 +25,8 @@ const OrderSchema = new mongoose.Schema(
     // cod = to be collected on delivery; it becomes "paid" when the cash is recorded.
     payStatus: { type: String, enum: ["pending", "paid", "failed", "cod"], default: "pending", index: true },
     status: { type: String, enum: STATUSES, default: "placed" },
-    razorpay: { orderId: String, paymentId: String },
+    razorpay: { orderId: String, paymentId: String, method: String, detail: String }, // method and detail: how the customer paid, e.g. UPI and asha@okhdfc
+    paidAt: Date,
     fingerprint: String, // same customer + same items: a retry reuses the unpaid order
     idempotencyKey: String,
     needsRefund: { type: Boolean, default: false }, // paid after it was cancelled and the pieces were already gone

@@ -26,7 +26,7 @@ function filter(q) {
   const from = day(q.from), to = day(q.to, true);
   if (from || to) f.createdAt = { ...(from && { $gte: from }), ...(to && { $lte: to }) };
   const s = str(q.q, 80);
-  if (s) f.$or = ["orderId", "address.name", "address.phone", "address.email", "tracking.number"].map((k) => ({ [k]: rx(s) }));
+  if (s) f.$or = ["orderId", "address.name", "address.phone", "address.email", "tracking.number", "razorpay.paymentId", "razorpay.orderId"].map((k) => ({ [k]: rx(s) }));
   return f;
 }
 r.get("/orders", h(async (req, res) => {
@@ -37,8 +37,8 @@ r.get("/orders", h(async (req, res) => {
 const cell = (v) => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; // a leading ' stops spreadsheets running a formula typed by a customer
 r.get("/orders/export.csv", h(async (req, res) => {
   const list = await Order.find(filter(req.query)).sort({ createdAt: -1 }).limit(5000).lean();
-  const rows = [["Order", "Date", "Status", "Payment", "Payment status", "Items", "Subtotal", "Discount", "Shipping", "COD fee", "Total", "Refunded", "Name", "Phone", "Email", "Address", "City", "State", "PIN", "Courier", "Tracking", "Invoice"]];
-  for (const o of list.map(tidyOrder)) { const a = o.address; rows.push([o.orderId, new Date(o.createdAt).toISOString(), o.status, o.payMethod, o.payStatus, o.items.map((i) => `${i.name} (${[i.color, i.size].filter(Boolean).join(", ")}) x${i.qty}`).join("; "), o.subtotal ?? o.total, o.discount || 0, o.shipping || 0, o.codFee || 0, o.total, o.refunded || 0, a.name, a.phone, a.email, [a.line1, a.line2].filter(Boolean).join(", "), a.city, a.state, a.pin, o.tracking?.courier, o.tracking?.number, o.invoice?.no]); }
+  const rows = [["Order", "Date", "Status", "Payment", "Payment status", "Items", "Subtotal", "Discount", "Shipping", "COD fee", "Total", "Refunded", "Name", "Phone", "Email", "Address", "City", "State", "PIN", "Courier", "Tracking", "Invoice", "Paid at", "Paid by", "Razorpay payment ID", "Razorpay order ID"]];
+  for (const o of list.map(tidyOrder)) { const a = o.address; rows.push([o.orderId, new Date(o.createdAt).toISOString(), o.status, o.payMethod, o.payStatus, o.items.map((i) => `${i.name} (${[i.color, i.size].filter(Boolean).join(", ")}) x${i.qty}`).join("; "), o.subtotal ?? o.total, o.discount || 0, o.shipping || 0, o.codFee || 0, o.total, o.refunded || 0, a.name, a.phone, a.email, [a.line1, a.line2].filter(Boolean).join(", "), a.city, a.state, a.pin, o.tracking?.courier, o.tracking?.number, o.invoice?.no, o.paidAt ? new Date(o.paidAt).toISOString() : "", [o.razorpay?.method, o.razorpay?.detail].filter(Boolean).join(" "), o.razorpay?.paymentId, o.razorpay?.orderId]); }
   res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="oorvani-orders.csv"' }).send("\ufeff" + rows.map((x) => x.map(cell).join(",")).join("\r\n"));
 }));
 const one = async (req) => { const o = await Order.findOne({ orderId: str(req.params.orderId, 40) }); if (!o) throw httpError(404, "Order not found."); return o; };

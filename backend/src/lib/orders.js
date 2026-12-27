@@ -4,7 +4,7 @@ import { Product } from "../models/Product.js";
 import { StockMove, StockAlert } from "../models/Ops.js";
 import { httpError } from "./http.js";
 import { config } from "../config.js";
-import { createRazorpayOrder, findCapturedPayment, refundPayment } from "./razorpay.js";
+import { createRazorpayOrder, findCapturedPayment, getPayment, payWay, refundPayment } from "./razorpay.js";
 import { giveBackCoupon } from "./coupons.js";
 import { issueInvoice, nextNumber } from "./invoice.js";
 import { orderMail, newOrderMail, plainMail } from "./mail.js";
@@ -76,11 +76,12 @@ const rzView = (o) => ({ keyId: config.razorpay.keyId, orderId: o.razorpay.order
 /** Fills what orders from earlier versions may not have, so no page has to guess. */
 export function tidyOrder(o) {
   const items = (Array.isArray(o.items) ? o.items : []).map((i) => ({ ...i, name: i.name || "Product", qty: Number(i.qty) || 1, price: Number(i.price) || 0 }));
-  return { ...o, items, status: STATUSES.includes(o.status) ? o.status : "placed", payMethod: o.payMethod || "online", address: o.address || {}, timeline: o.timeline || [], total: Number(o.total) || items.reduce((s, i) => s + i.price * i.qty, 0) };
+  return { ...o, items, status: STATUSES.includes(o.status) ? o.status : "placed", payMethod: o.payMethod || "online", address: o.address || {}, timeline: o.timeline || [], total: Number(o.total) || items.reduce((s, i) => s + i.price * i.qty, 0), paidAt: o.paidAt || (o.payStatus === "paid" ? (o.timeline || []).find((t) => /^(Payment received|Cash collected)/.test(t.text || ""))?.at : undefined) };
 }
 export const customerView = (o) => {
   const { notes, idempotencyKey, fingerprint, needsRefund, __v, _id, razorpay, ...x } = tidyOrder(o.toObject ? o.toObject() : o);
-  if (x.refunds) x.refunds = x.refunds.map(({ amount, at, status }) => ({ amount, at, status }));
+  if (x.refunds) x.refunds = x.refunds.map(({ amount, at, status, method, refundId }) => ({ amount, at, status, ref: method === "razorpay" && /^rfnd_/.test(refundId || "") ? refundId : "" }));
+  if (razorpay?.paymentId) x.payment = { id: razorpay.paymentId, method: razorpay.method || "", detail: razorpay.detail || "" }; // the customer's own payment, to quote to us or their bank
   if (x.timeline) x.timeline = x.timeline.map(({ at, text }) => ({ at, text }));
   return x;
 };
@@ -135,15 +136,23 @@ export async function placeOrder(doc) {
   }
 }
 
+/** Saves how the customer paid (UPI, card, ...) for the admin and the customer. Best effort: the order is paid either way. */
+async function notePayment(rzOrderId, paymentId) {
+  if (!paymentId || !config.razorpay.keySecret) return;
+  try { const w = payWay(await getPayment(paymentId)); if (w.method) await Order.updateOne({ "razorpay.orderId": rzOrderId, "razorpay.paymentId": paymentId }, { "razorpay.method": w.method, "razorpay.detail": w.detail }); }
+  catch (e) { console.error("payment details", paymentId, e.message); }
+}
+
 /** Records a successful payment. Safe to call many times (browser, webhook and the regular check can all report it). */
 export async function markPaid(rzOrderId, paymentId, by = "Razorpay") {
-  const paid = await Order.findOneAndUpdate({ "razorpay.orderId": rzOrderId, status: "payment_pending" }, { payStatus: "paid", status: "confirmed", "razorpay.paymentId": paymentId, $push: { timeline: event(by, "Payment received") } }, { returnDocument: "after" });
-  if (paid) { orderMail("placed", paid); newOrderMail(paid); return paid; }
+  const paid = await Order.findOneAndUpdate({ "razorpay.orderId": rzOrderId, status: "payment_pending" }, { payStatus: "paid", status: "confirmed", "razorpay.paymentId": paymentId, paidAt: new Date(), $push: { timeline: event(by, "Payment received") } }, { returnDocument: "after" });
+  if (paid) { notePayment(rzOrderId, paymentId); orderMail("placed", paid); newOrderMail(paid); return paid; }
   const o = await Order.findOne({ "razorpay.orderId": rzOrderId });
   if (!o || o.payStatus === "paid") return o;
   // The money arrived after the order had been given up. Take the pieces again if they are still there.
-  const late = await Order.findOneAndUpdate({ _id: o._id, payStatus: { $ne: "paid" } }, { payStatus: "paid", "razorpay.paymentId": paymentId }, { returnDocument: "after" });
+  const late = await Order.findOneAndUpdate({ _id: o._id, payStatus: { $ne: "paid" } }, { payStatus: "paid", "razorpay.paymentId": paymentId, paidAt: new Date() }, { returnDocument: "after" });
   if (!late) return Order.findById(o._id);
+  notePayment(rzOrderId, paymentId);
   try {
     if (late.stockReleased) await reserveStock(late.items, late.orderId);
     late.set({ status: "confirmed", stockReleased: false, cancelReason: "" });
@@ -220,7 +229,7 @@ export async function changeStatus(orderId, to, by, x = {}) {
 }
 
 export async function collectCod(orderId, by) {
-  const o = await Order.findOneAndUpdate({ orderId, payMethod: "cod", payStatus: "cod", status: { $in: ["shipped", "delivered"] } }, { payStatus: "paid", codCollectedAt: new Date(), $push: { timeline: event(by, "Cash collected") } }, { returnDocument: "after" });
+  const o = await Order.findOneAndUpdate({ orderId, payMethod: "cod", payStatus: "cod", status: { $in: ["shipped", "delivered"] } }, { payStatus: "paid", codCollectedAt: new Date(), paidAt: new Date(), $push: { timeline: event(by, "Cash collected") } }, { returnDocument: "after" });
   if (!o) throw httpError(409, "Cash can be recorded once, for a shipped or delivered COD order.");
   return o;
 }
@@ -248,6 +257,6 @@ export async function refundOrder(orderId, { amount, note = "", method }, by) {
   }
   const creditNote = o.invoice?.no ? await nextNumber("credit") : "";
   const done = await Order.findOneAndUpdate({ _id: o._id, "refunds.refundId": ref }, { "refunds.$.refundId": id, "refunds.$.status": status, "refunds.$.creditNote": creditNote, needsRefund: false, $push: { timeline: event(by, `Refund of ₹${amount} ${online ? "sent through Razorpay" : "recorded (paid outside the site)"}${creditNote ? ", credit note " + creditNote : ""}`) } }, { returnDocument: "after" });
-  orderMail("refunded", done, { amount });
+  orderMail("refunded", done, { amount, ref: online && /^rfnd_/.test(id) ? id : "" });
   return done;
 }
