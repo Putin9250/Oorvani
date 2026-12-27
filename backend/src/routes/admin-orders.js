@@ -20,6 +20,7 @@ function filter(q) {
   const status = str(q.status, 30);
   if (status === "to_process") Object.assign(f, { status: { $in: ["placed", "confirmed"] }, payStatus: { $in: ["paid", "cod"] } });
   else if (status === "returns") f["returnRequest.status"] = { $in: ["requested", "approved", "received"] };
+  else if (/^ret_/.test(status)) { const m = { ret_new: ["requested"], ret_approved: ["approved"], ret_received: ["received"], ret_done: ["closed", "rejected"] }[status]; f["returnRequest.status"] = m ? { $in: m } : { $exists: true }; } // the Returns section
   else if (status === "needs_refund") f.needsRefund = true;
   else if (STATUSES.includes(status)) f.status = status;
   if (["paid", "cod", "pending", "failed"].includes(q.pay)) f.payStatus = q.pay;
@@ -61,6 +62,11 @@ r.post("/orders/:orderId/invoice", h(async (req, res) => {
   const o = await one(req);
   if (!["shipped", "delivered"].includes(o.status)) throw httpError(409, "The invoice is issued when the order ships.");
   await issueInvoice(o); await o.save(); res.json({ order: o });
+}));
+/* How many return and exchange requests are at each step, for the Returns section and its count in the menu. */
+r.get("/returns/counts", h(async (_q, res) => {
+  const rows = await Order.aggregate([{ $match: { orderId: { $type: "string" }, "returnRequest.status": { $type: "string" } } }, { $group: { _id: "$returnRequest.status", n: { $sum: 1 } } }]);
+  res.json(Object.fromEntries(rows.map((x) => [x._id, x.n])));
 }));
 const RET = { requested: ["approved", "rejected"], approved: ["received", "rejected"], received: ["closed"], rejected: [], closed: [] };
 r.post("/orders/:orderId/return", h(async (req, res) => {

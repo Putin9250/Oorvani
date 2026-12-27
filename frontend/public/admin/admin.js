@@ -74,6 +74,7 @@
 
   /* ---------- icons (Lucide, ISC licence) ---------- */
   var IC = {
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
     boxes: '<path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M5 9V4h14v5"/><path d="M9 14h6"/>', home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-8h6v8"/>',
     dash: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>', pkg: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>', bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', doc: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/>', search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
@@ -85,7 +86,7 @@
   /* ---------- menu ---------- */
   var NAV = [
     { id: 'dashboard', l: 'Dashboard', i: 'dash' },
-    { g: 'Sales', c: [{ id: 'orders', l: 'Orders', i: 'bag' }, { id: 'customers', l: 'Customers', i: 'users' }, { id: 'messages', l: 'Messages', i: 'mail' }, { id: 'coupons', l: 'Coupons', i: 'tag' }] },
+    { g: 'Sales', c: [{ id: 'orders', l: 'Orders', i: 'bag' }, { id: 'returns', l: 'Returns', i: 'undo' }, { id: 'customers', l: 'Customers', i: 'users' }, { id: 'messages', l: 'Messages', i: 'mail' }, { id: 'coupons', l: 'Coupons', i: 'tag' }] },
     { g: 'Catalogue', c: [{ id: 'products', l: 'Products', i: 'pkg' }, { id: 'stock', l: 'Stock', i: 'boxes' }, { id: 'collections', l: 'Collections', i: 'grid' }, { id: 'fields', l: 'Product fields', i: 'sliders' }, { id: 'import', l: 'Import / export', i: 'up' }, { id: 'reviews', l: 'Reviews', i: 'star' }] },
     { g: 'Content', c: [{ id: 'home', l: 'Home page', i: 'home' }, { id: 'posts', l: 'Blog', i: 'doc' }, { id: 'seo', l: 'SEO & metadata', i: 'globe' }, { id: 'subscribers', l: 'Newsletter', i: 'mail' }] }
   ];
@@ -102,6 +103,9 @@
   }
   function start() { return api('/me').then(function (r) { A.me = r.user; A.env = r; A.D = {}; S.tab = fromHash() || flat()[0].id; shell(); show() }) }
 
+  /* The number of return and exchange requests that need you (new, or pieces received), shown next to Returns in the menu. */
+  A.setRetCount = function (c) { var b = root.querySelector('[data-tab="returns"] span'); if (!b) return; var n = (c.requested || 0) + (c.received || 0), x = b.querySelector('.nb'); if (x) x.remove(); if (n) b.insertAdjacentHTML('beforeend', '<b class="nb" aria-label="' + n + ' to do">' + n + '</b>') };
+  A.retCount = function () { api('/returns/counts').then(A.setRetCount).catch(function () { }) };
   function shell() {
     var item = function (x) { return '<button class="it" data-tab="' + x.id + '" data-tip="' + esc(x.l) + '">' + ic(x.i) + '<span>' + esc(x.l) + '</span></button>' };
     root.innerHTML = '<div class="shell' + (A.store.get('oorvani_col') ? ' col' : '') + '"><aside class="sb"><div class="sb-top"><a class="logo" href="/" target="_blank" title="View the shop"><img src="/assets/logo-light.webp" width="122" height="30" alt="Oorvani"></a><button class="ib dim" id="cl" aria-label="Collapse the menu">' + ic('panel') + '</button></div><nav class="nv" aria-label="Admin">' +
@@ -111,6 +115,7 @@
     var sh = root.querySelector('.shell');
     $('out').onclick = function () { api('/logout', 'POST').catch(function () { }).then(function () { A.me = null; login('You are signed out.') }) };
     $('cl').onclick = function () { sh.classList.toggle('col'); A.store.set('oorvani_col', sh.classList.contains('col') || null) }; $('mb').onclick = function () { sh.classList.add('open') }; $('sc').onclick = function () { sh.classList.remove('open') };
+    A.retCount();
     $('gs').onclick = palette; all('[data-tab]', sh).forEach(function (b) { b.onclick = function () { sh.classList.remove('open'); A.leave(function () { go(b.dataset.tab) }) } });
   }
 
